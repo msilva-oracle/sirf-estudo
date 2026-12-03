@@ -4,6 +4,7 @@ Rodar (dentro da pasta backend):  uvicorn app.main:app --reload
 Documentação interativa:          http://localhost:8000/docs
 """
 
+import logging
 import psycopg
 from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +16,8 @@ from . import assistente, config, servico
 from .banco import conexao
 from .esquemas import (Login, PaginaPessoas, PerguntaChat, Pessoa, PessoaEntrada, RegistroHistorico, RespostaChat,
                        Sessao, Usuario)
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
 app = FastAPI(title="SIRF - Pessoas", version="0.2.0")
 

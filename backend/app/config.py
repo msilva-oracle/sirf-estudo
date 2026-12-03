@@ -25,4 +25,8 @@ ORIGENS_PERMITIDAS = [
 
 # Assistente de IA (Gemini). A chave vem do Google AI Studio e fica só no .env / no painel do Render.
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODELO = os.environ.get("GEMINI_MODELO", "gemini-2.5-flash")
+# Lista em ordem de preferência; se um modelo for aposentado ou estourar a cota, usa o próximo.
+# Para trocar sem mexer no código: variável GEMINI_MODELOS no Render, separada por vírgula.
+GEMINI_MODELOS = [m.strip() for m in os.environ.get(
+    "GEMINI_MODELOS", "gemini-3.5-flash-lite,gemini-3.5-flash,gemini-2.5-flash-lite"
+).split(",") if m.strip()]

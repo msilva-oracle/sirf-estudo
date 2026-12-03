@@ -13,6 +13,7 @@ Segurança (decisões de arquitetura):
   * A chave do Gemini fica na variável de ambiente GEMINI_API_KEY, nunca no código.
 """
 
+import logging
 import re
 
 import psycopg
@@ -27,6 +28,13 @@ Use SEMPRE as ferramentas para obter dados do cadastro de Pessoas; nunca invente
 Pessoa física tem CPF (tipo F); pessoa jurídica tem CNPJ (tipo J).
 CNPJ alfanumérico é o CNPJ que tem letras (novo padrão da Receita Federal).
 Se a pergunta não for sobre o cadastro de Pessoas, diga educadamente que só responde sobre ele."""
+
+
+log = logging.getLogger("sirf.assistente")
+
+# Erros em que vale tentar o próximo modelo da lista:
+# 404 = modelo aposentado/inexistente, 429 = cota esgotada, 500/503 = Google instável
+CODIGOS_TROCA_MODELO = {404, 429, 500, 503}
 
 
 class ErroAssistente(Exception):
@@ -113,17 +121,27 @@ def perguntar(pergunta: str, historico: list[dict]) -> str:
 
 
 def _gerar(cliente, types, conn: Connection, conteudos: list) -> str:
-    try:
-        resposta = cliente.models.generate_content(
-            model=config.GEMINI_MODELO,
-            contents=conteudos,
-            config=types.GenerateContentConfig(
-                system_instruction=INSTRUCOES,
-                tools=_ferramentas(conn),  # o SDK chama as funções sozinho (function calling automático)
-                temperature=0.2,
-            ),
-        )
-    except Exception as erro:  # erro de rede, cota, chave inválida...
-        raise ErroAssistente(f"O Gemini não respondeu: {erro}") from erro
+    """Tenta os modelos em ordem (GEMINI_MODELOS). Se um sair do ar ou estourar a cota, passa para o próximo."""
+    from google.genai import errors
 
-    return (resposta.text or "").strip() or "Não consegui montar uma resposta. Tente perguntar de outro jeito."
+    configuracao = types.GenerateContentConfig(
+        system_instruction=INSTRUCOES,
+        tools=_ferramentas(conn),  # o SDK chama as funções sozinho (function calling automático)
+        temperature=0.2,
+    )
+    for modelo in config.GEMINI_MODELOS:
+        try:
+            resposta = cliente.models.generate_content(model=modelo, contents=conteudos, config=configuracao)
+            log.info("Assistente respondeu com o modelo %s", modelo)
+            return (resposta.text or "").strip() or "Não consegui montar uma resposta. Tente perguntar de outro jeito."
+        except errors.APIError as erro:
+            # O detalhe técnico vai só para o log do servidor (Render > Logs), nunca para a tela
+            log.warning("Modelo %s falhou (%s): %s", modelo, erro.code, erro.message)
+            if erro.code in CODIGOS_TROCA_MODELO:
+                continue
+            raise ErroAssistente("O assistente está indisponível no momento. Avise o suporte.") from erro
+        except Exception as erro:
+            log.exception("Falha inesperada no assistente com o modelo %s", modelo)
+            raise ErroAssistente("O assistente está indisponível no momento. Tente de novo em instantes.") from erro
+
+    raise ErroAssistente("Nenhum modelo de IA respondeu agora (cota ou instabilidade). Tente de novo mais tarde.")
