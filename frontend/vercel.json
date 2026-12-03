@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:caminho*", "destination": "https://TROCAR-PELA-URL-DO-RENDER.onrender.com/api/:caminho*" },
+    { "source": "/api/:caminho*", "destination": "https://sirf-api-csec.onrender.com/api/:caminho*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
