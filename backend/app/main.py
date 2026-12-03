@@ -1,0 +1,157 @@
+"""API do SIRF - Cadastro de Pessoas.
+
+Rodar (dentro da pasta backend):  uvicorn app.main:app --reload
+Documentação interativa:          http://localhost:8000/docs
+"""
+
+import psycopg
+from fastapi import Depends, FastAPI, Header, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from psycopg import Connection, errors
+
+from . import config, servico
+from .banco import conexao
+from .esquemas import Login, PaginaPessoas, Pessoa, PessoaEntrada, RegistroHistorico, Sessao, Usuario
+
+app = FastAPI(title="SIRF - Pessoas", version="0.2.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=config.ORIGENS_PERMITIDAS,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ----------------------------------------------------------------------------
+# Autenticação: o navegador manda "Authorization: Bearer <token>" em toda chamada
+# ----------------------------------------------------------------------------
+def _token(authorization: str | None = Header(None)) -> str | None:
+    if authorization and authorization.lower().startswith("bearer "):
+        return authorization[7:].strip()
+    return None
+
+
+def usuario_logado(token: str | None = Depends(_token), conn: Connection = Depends(conexao)) -> dict:
+    return servico.usuario_da_sessao(conn, token)
+
+
+# ----------------------------------------------------------------------------
+# Erros: sempre {"mensagem": "...", "erros": {"campo": "mensagem"}}
+# ----------------------------------------------------------------------------
+_MENSAGENS_PYDANTIC = {
+    "string_too_long": lambda ctx: f"Use no máximo {ctx.get('max_length')} caracteres.",
+    "string_too_short": lambda ctx: "Preenchimento obrigatório.",
+    "missing": lambda ctx: "Preenchimento obrigatório.",
+    "date_parsing": lambda ctx: "Data inválida.",
+    "date_from_datetime_parsing": lambda ctx: "Data inválida.",
+    "int_parsing": lambda ctx: "Informe um número inteiro.",
+    "int_from_float": lambda ctx: "Informe um número inteiro.",
+    "extra_forbidden": lambda ctx: "Campo não reconhecido.",
+}
+
+
+@app.exception_handler(servico.ErroNegocio)
+async def _erro_negocio(_: Request, erro: servico.ErroNegocio):
+    return JSONResponse(status_code=erro.status, content={"mensagem": erro.mensagem, "erros": erro.erros})
+
+
+@app.exception_handler(RequestValidationError)
+async def _erro_validacao(_: Request, erro: RequestValidationError):
+    erros = {}
+    for item in erro.errors():
+        campo = str(item["loc"][-1])
+        tradutor = _MENSAGENS_PYDANTIC.get(item["type"])
+        erros[campo] = tradutor(item.get("ctx") or {}) if tradutor else "Valor inválido."
+    return JSONResponse(status_code=422, content={"mensagem": "Confira os campos destacados.", "erros": erros})
+
+
+@app.exception_handler(errors.UniqueViolation)
+async def _erro_duplicidade(_: Request, erro: errors.UniqueViolation):
+    # Última barreira: duas gravações ao mesmo tempo com o mesmo documento
+    return JSONResponse(status_code=409, content={"mensagem": "Este documento já está cadastrado.", "erros": {}})
+
+
+@app.exception_handler(errors.CheckViolation)
+async def _erro_regra_banco(_: Request, erro: errors.CheckViolation):
+    return JSONResponse(status_code=422, content={
+        "mensagem": f"O banco recusou os dados (regra {erro.diag.constraint_name}).", "erros": {}})
+
+
+@app.exception_handler(psycopg.OperationalError)
+async def _erro_conexao(_: Request, erro: psycopg.OperationalError):
+    return JSONResponse(status_code=503, content={
+        "mensagem": "Não foi possível conectar ao banco. Verifique se o PostgreSQL está rodando "
+                    "e o DATABASE_URL no arquivo backend/.env.", "erros": {}})
+
+
+# ----------------------------------------------------------------------------
+# Acesso
+# ----------------------------------------------------------------------------
+@app.post("/api/login", response_model=Sessao)
+def entrar(dados: Login, conn: Connection = Depends(conexao)):
+    return servico.entrar(conn, dados.login, dados.senha)
+
+
+@app.post("/api/logout", status_code=204)
+def sair(token: str | None = Depends(_token), conn: Connection = Depends(conexao)):
+    if token:
+        servico.sair(conn, token)
+
+
+@app.get("/api/eu", response_model=Usuario)
+def eu(usuario: dict = Depends(usuario_logado)):
+    return {"login": usuario["usua_login"], "nome": usuario["usua_nome"]}
+
+
+# ----------------------------------------------------------------------------
+# Pessoas (todas exigem login)
+# ----------------------------------------------------------------------------
+@app.get("/api/pessoas", response_model=PaginaPessoas)
+def buscar_pessoas(
+    codigo: int | None = Query(None, ge=1),
+    nome: str | None = Query(None, max_length=250),
+    cpf: str | None = Query(None, max_length=20),
+    cnpj: str | None = Query(None, max_length=20),
+    pagina: int = Query(1, ge=1),
+    tamanho: int = Query(15, ge=1, le=100),
+    conn: Connection = Depends(conexao),
+    _: dict = Depends(usuario_logado),
+):
+    return servico.buscar(conn, codigo, nome, cpf, cnpj, pagina, tamanho)
+
+
+@app.get("/api/pessoas/{pessoa_id}", response_model=Pessoa)
+def obter_pessoa(pessoa_id: int, conn: Connection = Depends(conexao), _: dict = Depends(usuario_logado)):
+    return servico.obter(conn, pessoa_id)
+
+
+@app.post("/api/pessoas", response_model=Pessoa, status_code=201)
+def criar_pessoa(entrada: PessoaEntrada, conn: Connection = Depends(conexao),
+                 usuario: dict = Depends(usuario_logado)):
+    return servico.criar(conn, entrada.model_dump(), usuario["usua_login"])
+
+
+@app.put("/api/pessoas/{pessoa_id}", response_model=Pessoa)
+def alterar_pessoa(pessoa_id: int, entrada: PessoaEntrada, conn: Connection = Depends(conexao),
+                   usuario: dict = Depends(usuario_logado)):
+    return servico.alterar(conn, pessoa_id, entrada.model_dump(), usuario["usua_login"])
+
+
+@app.post("/api/pessoas/{pessoa_id}/inativar", response_model=Pessoa)
+def inativar_pessoa(pessoa_id: int, conn: Connection = Depends(conexao),
+                    usuario: dict = Depends(usuario_logado)):
+    return servico.definir_ativo(conn, pessoa_id, False, usuario["usua_login"])
+
+
+@app.post("/api/pessoas/{pessoa_id}/ativar", response_model=Pessoa)
+def ativar_pessoa(pessoa_id: int, conn: Connection = Depends(conexao),
+                  usuario: dict = Depends(usuario_logado)):
+    return servico.definir_ativo(conn, pessoa_id, True, usuario["usua_login"])
+
+
+@app.get("/api/pessoas/{pessoa_id}/historico", response_model=list[RegistroHistorico])
+def historico_pessoa(pessoa_id: int, conn: Connection = Depends(conexao), _: dict = Depends(usuario_logado)):
+    return servico.historico(conn, pessoa_id)

@@ -1,0 +1,24 @@
+"""Configuração lida de variáveis de ambiente ou do arquivo backend/.env."""
+
+import os
+from pathlib import Path
+
+_ARQUIVO_ENV = Path(__file__).resolve().parent.parent / ".env"
+
+if _ARQUIVO_ENV.exists():
+    for linha in _ARQUIVO_ENV.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if linha and not linha.startswith("#") and "=" in linha:
+            chave, valor = linha.split("=", 1)
+            os.environ.setdefault(chave.strip(), valor.strip())
+
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/sirf")
+
+# Quanto tempo o usuário fica logado sem precisar entrar de novo
+SESSAO_HORAS = int(os.environ.get("SIRF_SESSAO_HORAS", "8"))
+
+ORIGENS_PERMITIDAS = [
+    origem.strip()
+    for origem in os.environ.get("SIRF_ORIGENS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if origem.strip()
+]
