@@ -66,4 +66,6 @@ export const api = {
   inativarPessoa: (id) => requisitar(`/pessoas/${id}/inativar`, { method: 'POST' }),
   ativarPessoa: (id) => requisitar(`/pessoas/${id}/ativar`, { method: 'POST' }),
   historicoPessoa: (id) => requisitar(`/pessoas/${id}/historico`),
+  chat: (pergunta, historico) =>
+    requisitar('/chat', { method: 'POST', body: json({ pergunta, historico }) }),
 }

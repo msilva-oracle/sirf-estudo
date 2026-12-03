@@ -22,3 +22,7 @@ ORIGENS_PERMITIDAS = [
     for origem in os.environ.get("SIRF_ORIGENS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     if origem.strip()
 ]
+
+# Assistente de IA (Gemini). A chave vem do Google AI Studio e fica só no .env / no painel do Render.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODELO = os.environ.get("GEMINI_MODELO", "gemini-2.5-flash")

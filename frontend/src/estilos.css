@@ -382,3 +382,20 @@ a.modulo:focus-visible { border-radius: 12px; }
   .historico__mudanca { grid-template-columns: 1fr; gap: 0; }
   .doc--grande { font-size: 22px; }
 }
+.modulo--violeta  { --tom: #6b3fa8; --tom-claro: #efe8f8; }
+
+/* ---------------------------------------------------------------------------
+   Assistente IA (chat)
+   ------------------------------------------------------------------------- */
+.chat { display: flex; flex-direction: column; gap: 12px; min-height: 420px; }
+.chat__mensagens { display: flex; flex-direction: column; gap: 10px; flex: 1; overflow-y: auto; max-height: 60vh; padding: 4px; }
+.chat__balao { max-width: 80%; padding: 10px 14px; border-radius: var(--raio); white-space: pre-wrap; line-height: 1.5; }
+.chat__balao--usuario { align-self: flex-end; background: var(--petroleo); color: #fff; border-bottom-right-radius: 3px; }
+.chat__balao--assistente { align-self: flex-start; background: var(--superficie-2); border: 1px solid var(--linha); border-bottom-left-radius: 3px; }
+.chat__balao--erro { align-self: flex-start; background: var(--vermelho-claro); color: var(--vermelho); border: 1px solid var(--vermelho); }
+.chat__pensando { align-self: flex-start; color: var(--tinta-3); font-style: italic; }
+.chat__sugestoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat__sugestao { border: 1px solid var(--linha-forte); background: var(--superficie); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; color: var(--tinta-2); }
+.chat__sugestao:hover { border-color: var(--violeta); color: var(--violeta); }
+.chat__form { display: flex; gap: 8px; }
+.chat__form .entrada { flex: 1; }

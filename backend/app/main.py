@@ -11,9 +11,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import Connection, errors
 
-from . import config, servico
+from . import assistente, config, servico
 from .banco import conexao
-from .esquemas import Login, PaginaPessoas, Pessoa, PessoaEntrada, RegistroHistorico, Sessao, Usuario
+from .esquemas import (Login, PaginaPessoas, PerguntaChat, Pessoa, PessoaEntrada, RegistroHistorico, RespostaChat,
+                       Sessao, Usuario)
 
 app = FastAPI(title="SIRF - Pessoas", version="0.2.0")
 
@@ -56,6 +57,11 @@ _MENSAGENS_PYDANTIC = {
 @app.exception_handler(servico.ErroNegocio)
 async def _erro_negocio(_: Request, erro: servico.ErroNegocio):
     return JSONResponse(status_code=erro.status, content={"mensagem": erro.mensagem, "erros": erro.erros})
+
+
+@app.exception_handler(assistente.ErroAssistente)
+async def _erro_assistente(_: Request, erro: assistente.ErroAssistente):
+    return JSONResponse(status_code=503, content={"mensagem": str(erro), "erros": {}})
 
 
 @app.exception_handler(RequestValidationError)
@@ -155,3 +161,12 @@ def ativar_pessoa(pessoa_id: int, conn: Connection = Depends(conexao),
 @app.get("/api/pessoas/{pessoa_id}/historico", response_model=list[RegistroHistorico])
 def historico_pessoa(pessoa_id: int, conn: Connection = Depends(conexao), _: dict = Depends(usuario_logado)):
     return servico.historico(conn, pessoa_id)
+
+
+# ----------------------------------------------------------------------------
+# Assistente de IA (Gemini) - só leitura, exige login
+# ----------------------------------------------------------------------------
+@app.post("/api/chat", response_model=RespostaChat)
+def conversar(dados: PerguntaChat, _: dict = Depends(usuario_logado)):
+    historico = [m.model_dump() for m in dados.historico]
+    return {"resposta": assistente.perguntar(dados.pergunta.strip(), historico)}

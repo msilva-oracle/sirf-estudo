@@ -79,3 +79,6 @@ export const IconePessoas = (p) => (
 export const IconeMartelo = (p) => (
   <svg {...base} {...p}><path d="M12 3v17M7 20h10M5 7h14M12 4.5 5 7M12 4.5 19 7" /><path d="m5 7-3 6a3 3 0 0 0 6 0L5 7ZM19 7l-3 6a3 3 0 0 0 6 0l-3-6Z" /></svg>
 )
+export const IconeChat = (p) => (
+  <svg {...base} {...p}><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9.5h8M8 12.5h5" /></svg>
+)

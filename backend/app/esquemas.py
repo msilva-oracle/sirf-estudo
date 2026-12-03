@@ -4,6 +4,7 @@ Aqui só se confere tipo e tamanho. Regra de negócio fica em regras.py.
 """
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -90,3 +91,20 @@ class RegistroHistorico(BaseModel):
     alteracoes: dict
     usuario: str
     data_hora: datetime
+
+
+# ----------------------------------------------------------------------------
+# Assistente de IA
+# ----------------------------------------------------------------------------
+class MensagemChat(BaseModel):
+    papel: Literal["usuario", "assistente"]
+    texto: str = Field(max_length=4000)
+
+
+class PerguntaChat(BaseModel):
+    pergunta: str = Field(min_length=1, max_length=1000)
+    historico: list[MensagemChat] = Field(default_factory=list, max_length=20)
+
+
+class RespostaChat(BaseModel):
+    resposta: str

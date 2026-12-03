@@ -1,5 +1,5 @@
 import {
-  IconeAtendimento, IconeCasa, IconeCobranca, IconeEngrenagem, IconeLoja, IconeLupa, IconeMapa,
+  IconeAtendimento, IconeCasa, IconeChat, IconeCobranca, IconeEngrenagem, IconeLoja, IconeLupa, IconeMapa,
   IconeMartelo, IconeMoedas, IconePessoas,
 } from '../componentes/Icones'
 
@@ -15,6 +15,7 @@ const MODULOS = [
   { nome: 'Fiscalização', cor: 'anil', icone: IconeLupa },
   { nome: 'Pessoas', cor: 'petroleo', icone: IconePessoas, link: '#/pessoas', pagina: 'RF00016' },
   { nome: 'Dívida ativa e execução fiscal', cor: 'vermelho', icone: IconeMartelo },
+  { nome: 'Assistente IA (Gemini)', cor: 'violeta', icone: IconeChat, link: '#/chat', pagina: 'IA' },
   { nome: 'Configurações', cor: 'ardosia', icone: IconeEngrenagem },
 ]
 

@@ -5,6 +5,7 @@ import Login from './paginas/Login'
 import Menu from './paginas/Menu'
 import Pesquisa from './paginas/Pesquisa'
 import Ficha from './paginas/Ficha'
+import Chat from './paginas/Chat'
 import { IconeGrade, IconeSair } from './componentes/Icones'
 
 function iniciais(nome) {
@@ -64,6 +65,9 @@ export default function App() {
   } else if (partes[0] === 'pessoas') {
     pagina = <Pesquisa params={params} />
     trilha = [['Pessoas']]
+  } else if (partes[0] === 'chat') {
+    pagina = <Chat />
+    trilha = [['Assistente IA']]
   } else {
     pagina = <Menu usuario={usuario} />
   }
