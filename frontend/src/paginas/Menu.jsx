@@ -4,11 +4,11 @@ import {
 } from '../componentes/Icones'
 
 // Os módulos do SIRF atual. Cada um tem a sua cor, para ser reconhecido de relance.
-// Só Pessoas foi migrado; os outros aparecem como "Em migração".
+// Os que já têm tela nova levam link; os outros aparecem como "Em migração".
 const MODULOS = [
   { nome: 'Logradouros e faces de quadra', cor: 'ambar', icone: IconeMapa },
   { nome: 'Imobiliário', cor: 'azul', icone: IconeCasa },
-  { nome: 'Mobiliário', cor: 'turquesa', icone: IconeLoja },
+  { nome: 'Mobiliário', cor: 'turquesa', icone: IconeLoja, link: '#/mobiliario', pagina: 'RF00160' },
   { nome: 'Atende Fácil', cor: 'rosa', icone: IconeAtendimento },
   { nome: 'Arrecadação', cor: 'verde', icone: IconeMoedas },
   { nome: 'Cobrança administrativa', cor: 'laranja', icone: IconeCobranca },

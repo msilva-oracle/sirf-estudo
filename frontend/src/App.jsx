@@ -6,6 +6,9 @@ import Menu from './paginas/Menu'
 import Pesquisa from './paginas/Pesquisa'
 import Ficha from './paginas/Ficha'
 import Chat from './paginas/Chat'
+import Mobiliario from './paginas/Mobiliario'
+import Atividades from './paginas/Atividades'
+import Atividade from './paginas/Atividade'
 import { IconeGrade, IconeSair } from './componentes/Icones'
 
 function iniciais(nome) {
@@ -65,6 +68,18 @@ export default function App() {
   } else if (partes[0] === 'pessoas') {
     pagina = <Pesquisa params={params} />
     trilha = [['Pessoas']]
+  } else if (partes[0] === 'mobiliario') {
+    pagina = <Mobiliario />
+    trilha = [['Mobiliário']]
+  } else if (partes[0] === 'atividades' && partes[1] === 'nova') {
+    pagina = <Atividade key="nova" />
+    trilha = [['Mobiliário', '#/mobiliario'], ['Atividades', '#/atividades'], ['Nova atividade']]
+  } else if (partes[0] === 'atividades' && /^\d+$/.test(partes[1] || '')) {
+    pagina = <Atividade key={partes[1]} id={Number(partes[1])} />
+    trilha = [['Mobiliário', '#/mobiliario'], ['Atividades', '#/atividades'], ['Ficha da atividade']]
+  } else if (partes[0] === 'atividades') {
+    pagina = <Atividades params={params} />
+    trilha = [['Mobiliário', '#/mobiliario'], ['Atividades']]
   } else if (partes[0] === 'chat') {
     pagina = <Chat />
     trilha = [['Assistente IA']]

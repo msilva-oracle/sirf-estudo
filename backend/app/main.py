@@ -6,14 +6,17 @@ Documentação interativa:          http://localhost:8000/docs
 
 import logging
 import psycopg
-from fastapi import Depends, FastAPI, Header, Query, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import Connection, errors
 
 from . import assistente, config, servico
+from .atividades import rotas as rotas_atividades
 from .banco import conexao
+from .dependencias import token_da_requisicao as _token
+from .dependencias import usuario_logado
 from .esquemas import (Login, PaginaPessoas, PerguntaChat, Pessoa, PessoaEntrada, RegistroHistorico, RespostaChat,
                        Sessao, Usuario)
 
@@ -30,19 +33,6 @@ app.add_middleware(
 
 
 # ----------------------------------------------------------------------------
-# Autenticação: o navegador manda "Authorization: Bearer <token>" em toda chamada
-# ----------------------------------------------------------------------------
-def _token(authorization: str | None = Header(None)) -> str | None:
-    if authorization and authorization.lower().startswith("bearer "):
-        return authorization[7:].strip()
-    return None
-
-
-def usuario_logado(token: str | None = Depends(_token), conn: Connection = Depends(conexao)) -> dict:
-    return servico.usuario_da_sessao(conn, token)
-
-
-# ----------------------------------------------------------------------------
 # Erros: sempre {"mensagem": "...", "erros": {"campo": "mensagem"}}
 # ----------------------------------------------------------------------------
 _MENSAGENS_PYDANTIC = {
@@ -54,6 +44,10 @@ _MENSAGENS_PYDANTIC = {
     "int_parsing": lambda ctx: "Informe um número inteiro.",
     "int_from_float": lambda ctx: "Informe um número inteiro.",
     "extra_forbidden": lambda ctx: "Campo não reconhecido.",
+    "decimal_parsing": lambda ctx: "Informe um número.",
+    "decimal_max_places": lambda ctx: f"Use no máximo {ctx.get('decimal_places')} casas decimais.",
+    "decimal_max_digits": lambda ctx: "Número grande demais.",
+    "decimal_whole_digits": lambda ctx: "Número grande demais.",
 }
 
 
@@ -77,10 +71,24 @@ async def _erro_validacao(_: Request, erro: RequestValidationError):
     return JSONResponse(status_code=422, content={"mensagem": "Confira os campos destacados.", "erros": erros})
 
 
+# Última barreira quando duas gravações chegam ao mesmo tempo: a regra única do banco segura
+_DUPLICIDADES = {
+    "uk_il_atividades_codigo": ("Já existe uma atividade com este código.", "ativ_cod_atividade"),
+    "uk_rf_lista_servicos_codigo": ("Este código de serviço acabou de ser cadastrado. Salve de novo.", "cod_servico"),
+}
+
+
 @app.exception_handler(errors.UniqueViolation)
 async def _erro_duplicidade(_: Request, erro: errors.UniqueViolation):
-    # Última barreira: duas gravações ao mesmo tempo com o mesmo documento
-    return JSONResponse(status_code=409, content={"mensagem": "Este documento já está cadastrado.", "erros": {}})
+    mensagem, campo = _DUPLICIDADES.get(erro.diag.constraint_name, ("Este documento já está cadastrado.", None))
+    return JSONResponse(status_code=409, content={"mensagem": mensagem, "erros": {campo: mensagem} if campo else {}})
+
+
+@app.exception_handler(errors.ForeignKeyViolation)
+async def _erro_vinculo(_: Request, erro: errors.ForeignKeyViolation):
+    # Exclusão de um registro que outro passou a usar entre a conferência e o DELETE
+    return JSONResponse(status_code=409, content={
+        "mensagem": "O registro está sendo usado em outro cadastro e não pode ser excluído.", "erros": {}})
 
 
 @app.exception_handler(errors.CheckViolation)
@@ -164,6 +172,12 @@ def ativar_pessoa(pessoa_id: int, conn: Connection = Depends(conexao),
 @app.get("/api/pessoas/{pessoa_id}/historico", response_model=list[RegistroHistorico])
 def historico_pessoa(pessoa_id: int, conn: Connection = Depends(conexao), _: dict = Depends(usuario_logado)):
     return servico.historico(conn, pessoa_id)
+
+
+# ----------------------------------------------------------------------------
+# Mobiliário
+# ----------------------------------------------------------------------------
+app.include_router(rotas_atividades.router)
 
 
 # ----------------------------------------------------------------------------

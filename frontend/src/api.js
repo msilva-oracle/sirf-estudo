@@ -66,6 +66,22 @@ export const api = {
   inativarPessoa: (id) => requisitar(`/pessoas/${id}/inativar`, { method: 'POST' }),
   ativarPessoa: (id) => requisitar(`/pessoas/${id}/ativar`, { method: 'POST' }),
   historicoPessoa: (id) => requisitar(`/pessoas/${id}/historico`),
+
+  // Mobiliário - atividades (RF00160 / RF00161)
+  buscarAtividades(filtros, pagina = 1, tamanho = 15) {
+    const params = new URLSearchParams({ pagina, tamanho })
+    for (const [chave, valor] of Object.entries(filtros)) {
+      if (valor) params.set(chave, valor)
+    }
+    return requisitar(`/atividades?${params}`)
+  },
+  apoioAtividades: () => requisitar('/atividades/apoio'),
+  obterAtividade: (id) => requisitar(`/atividades/${id}`),
+  criarAtividade: (dados) => requisitar('/atividades', { method: 'POST', body: json(dados) }),
+  alterarAtividade: (id, dados) => requisitar(`/atividades/${id}`, { method: 'PUT', body: json(dados) }),
+  excluirAtividade: (id) => requisitar(`/atividades/${id}`, { method: 'DELETE' }),
+  historicoAtividade: (id) => requisitar(`/atividades/${id}/historico`),
+
   chat: (pergunta, historico) =>
     requisitar('/chat', { method: 'POST', body: json({ pergunta, historico }) }),
 }

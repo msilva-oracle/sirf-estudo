@@ -28,10 +28,10 @@ export function substituirParams(caminho, params) {
   const consulta = new URLSearchParams(params).toString()
   const hash = `#${caminho}${consulta ? `?${consulta}` : ''}`
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`)
-  sessionStorage.setItem('sirf:ultima-busca', hash)
+  sessionStorage.setItem(`sirf:ultima-busca:${caminho}`, hash)
 }
 
-// Volta para a última pesquisa feita, com os mesmos filtros
-export function voltarParaPesquisa() {
-  window.location.hash = sessionStorage.getItem('sirf:ultima-busca') || '#/pessoas'
+// Volta para a última pesquisa feita naquela tela, com os mesmos filtros
+export function voltarParaPesquisa(caminho = '/pessoas') {
+  window.location.hash = sessionStorage.getItem(`sirf:ultima-busca:${caminho}`) || `#${caminho}`
 }
