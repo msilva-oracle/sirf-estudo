@@ -23,3 +23,6 @@ dist/
 .idea/
 Thumbs.db
 .DS_Store
+
+# ---- Dados do Oracle de cliente (configuracao real e parcelas reais) ----
+banco/dados_locais/
