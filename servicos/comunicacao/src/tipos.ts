@@ -9,6 +9,10 @@ export interface Mensagem {
   assunto: string | null;
   corpo: string;
   tentativa: number;
+  /** Só WhatsApp: nome do template aprovado pela Meta (vazio = texto livre). */
+  template?: string | null;
+  idioma?: string | null;
+  parametros?: string[] | null;
 }
 
 /** O que o provedor devolve quando o envio dá certo. */

@@ -16,7 +16,7 @@ export class FilaPostgres implements Fila {
 
   async reservar(canal: Canal, limite: number): Promise<Mensagem[]> {
     const { rows } = await this.pool.query<Mensagem>(
-      "SELECT id::int AS id, destino, assunto, corpo, tentativa FROM sirf.fn_com_reservar($1, $2)",
+      "SELECT id::int AS id, destino, assunto, corpo, tentativa, template, idioma, parametros FROM sirf.fn_com_reservar($1, $2)",
       [canal, limite],
     );
     return rows;

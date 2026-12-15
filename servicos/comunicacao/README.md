@@ -1,7 +1,7 @@
 # SIRF - Central de comunicação (Node.js + TypeScript)
 
 Envia as mensagens que estão na fila do Postgres (`sirf.com_notificacoes`).
-Hoje: **e-mail** (Brevo ou simulado) e **SMS** (Vonage ou simulado). Depois: WhatsApp.
+Hoje: **e-mail** (Brevo ou simulado) e **SMS** (Vonage ou simulado) e **WhatsApp** (Cloud API da Meta ou simulado).
 
 ```
 Regra no banco / API Python ── sirf.fn_com_enfileirar(...) ──► fila (PENDENTE)
@@ -28,6 +28,10 @@ O serviço não tem regra de negócio: quem decide o texto, a validação e as n
 | `SMS_PROVEDOR` | `vonage`, `simulado` ou vazio (SMS desligado) |
 | `VONAGE_API_KEY` / `VONAGE_API_SECRET` | credenciais da Vonage |
 | `VONAGE_REMETENTE` | `SIRF` (opcional) |
+| `WHATSAPP_PROVEDOR` | `meta`, `simulado` ou vazio (WhatsApp desligado) |
+| `WHATSAPP_TOKEN` | token permanente do usuário do sistema (Meta Business) |
+| `WHATSAPP_PHONE_NUMBER_ID` | "Identificação do número de telefone" no painel da Meta |
+| `WHATSAPP_VERSAO_API` | `v23.0` (opcional) |
 | `COM_INTERVALO_SEGUNDOS` | `15` (opcional) |
 
 ## Rodar (na pasta `servicos/comunicacao`)

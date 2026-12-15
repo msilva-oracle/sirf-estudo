@@ -7,6 +7,8 @@ import { EmailBrevo } from "./email/brevo.js";
 import { EmailSimulado } from "./email/simulado.js";
 import { SmsSimulado } from "./sms/simulado.js";
 import { SmsVonage } from "./sms/vonage.js";
+import { WhatsappMeta } from "./whatsapp/meta.js";
+import { WhatsappSimulado } from "./whatsapp/simulado.js";
 
 export function provedoresConfigurados(): Provedor[] {
   const provedores: Provedor[] = [];
@@ -45,6 +47,25 @@ export function provedoresConfigurados(): Provedor[] {
       break; // SMS desligado
     default:
       throw new Error(`SMS_PROVEDOR desconhecido: ${config.sms.provedor} (use vonage, simulado ou deixe vazio).`);
+  }
+
+  switch (config.whatsapp.provedor) {
+    case "meta":
+      provedores.push(
+        new WhatsappMeta({
+          token: config.whatsapp.token,
+          phoneNumberId: config.whatsapp.phoneNumberId,
+          versaoApi: config.whatsapp.versaoApi,
+        }),
+      );
+      break;
+    case "simulado":
+      provedores.push(new WhatsappSimulado());
+      break;
+    case "":
+      break; // WhatsApp desligado
+    default:
+      throw new Error(`WHATSAPP_PROVEDOR desconhecido: ${config.whatsapp.provedor} (use meta, simulado ou deixe vazio).`);
   }
 
   return provedores;

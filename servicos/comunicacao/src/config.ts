@@ -32,4 +32,11 @@ export const config = {
     vonageApiSecret: texto("VONAGE_API_SECRET"),
     remetente: texto("VONAGE_REMETENTE", "SIRF"),
   },
+
+  whatsapp: {
+    provedor: texto("WHATSAPP_PROVEDOR"), // meta | simulado | vazio (canal desligado)
+    token: texto("WHATSAPP_TOKEN"), // token permanente do usuário do sistema
+    phoneNumberId: texto("WHATSAPP_PHONE_NUMBER_ID"),
+    versaoApi: texto("WHATSAPP_VERSAO_API", "v23.0"),
+  },
 };
