@@ -1,0 +1,41 @@
+# SIRF - Central de comunicação (Node.js + TypeScript)
+
+Envia as mensagens que estão na fila do Postgres (`sirf.com_notificacoes`).
+Hoje: **e-mail** (Brevo ou simulado). Depois: SMS (Vonage) e WhatsApp.
+
+```
+Regra no banco / API Python ── sirf.fn_com_enfileirar(...) ──► fila (PENDENTE)
+                                                                   │
+                        este serviço ── sirf.fn_com_reservar ──────┘
+                             │  envia pelo provedor (Brevo...)
+                             └── sirf.fn_com_registrar_resultado ──► ENVIADA / PENDENTE (nova tentativa) / ERRO
+```
+
+O serviço não tem regra de negócio: quem decide o texto, a validação e as novas tentativas é o banco.
+
+## Pré-requisitos
+- Node.js 20.6 ou mais novo (`node -v`)
+- `banco/10_comunicacao.sql` rodado no banco
+
+## Variáveis (no `backend/.env`, o mesmo arquivo do Python)
+| Variável | Exemplo |
+|---|---|
+| `DATABASE_URL` | já existe |
+| `EMAIL_PROVEDOR` | `simulado` (só mostra no console) ou `brevo` |
+| `BREVO_API_KEY` | `xkeysib-...` |
+| `BREVO_REMETENTE_EMAIL` | o e-mail confirmado como remetente no Brevo |
+| `BREVO_REMETENTE_NOME` | `SIRF - Prefeitura Modelo` |
+| `COM_INTERVALO_SEGUNDOS` | `15` (opcional) |
+
+## Rodar (na pasta `servicos/comunicacao`)
+```
+npm install
+npm test
+npm run dev
+```
+
+## Testar um envio direto pelo banco
+```sql
+SELECT sirf.fn_com_enfileirar('EMAIL', 'seu@email.com', 'TESTE', '{"nome": "Marcio"}');
+SELECT id, noti_situacao, noti_tentativas, noti_erro FROM sirf.com_notificacoes ORDER BY id DESC LIMIT 5;
+```

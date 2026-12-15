@@ -141,3 +141,28 @@ def test_swagger_mostra_o_oauth2():
     esquemas = TestClient(app).get("/openapi.json").json()["components"]["securitySchemes"]
     fluxo = esquemas["OAuth2 (client credentials)"]["flows"]["clientCredentials"]
     assert fluxo["tokenUrl"] == "/oauth/token" and "indicadores:ler" in fluxo["scopes"]
+
+
+# ----------------------------------------------------------------------------
+# Central de comunicação (só a entrada na fila; o envio é do serviço Node)
+# ----------------------------------------------------------------------------
+def test_notificacao_entra_na_fila(api):
+    from datetime import datetime, timezone
+    dono = {"sigla": "NFE", "nome": "Sistema NFS-e", "escopos": ["notificacoes:enviar"]}
+    conn = ConexaoFalsa(dono_token=dono)
+    conn.respostas["fn_com_enfileirar"] = {"id": 5}
+    conn.respostas["FROM sirf.com_notificacoes"] = {
+        "id": 5, "canal": "EMAIL", "destino": "a@b.com", "modelo": "TESTE", "situacao": "PENDENTE",
+        "tentativas": 0, "erro": None, "data_inclusao": datetime.now(timezone.utc), "data_envio": None}
+    r = api(conn).post("/api/v1/notificacoes", headers={"Authorization": "Bearer xyz"},
+                       json={"canal": "EMAIL", "destino": "a@b.com", "modelo": "TESTE", "variaveis": {"nome": "Ana"}})
+    assert r.status_code == 202 and r.json()["situacao"] == "PENDENTE"
+    sql, params = next((s, p) for s, p in conn.executados if "fn_com_enfileirar" in s)
+    assert params[0] == "EMAIL" and params[4] == "NFE"   # origem = cliente do token
+
+
+def test_notificacao_exige_escopo(api):
+    dono = {"sigla": "NFE", "nome": "Sistema NFS-e", "escopos": ["indicadores:ler"]}
+    r = api(ConexaoFalsa(dono_token=dono)).post("/api/v1/notificacoes", headers={"Authorization": "Bearer xyz"},
+                                                json={"canal": "EMAIL", "destino": "a@b.com", "modelo": "TESTE"})
+    assert r.status_code == 403

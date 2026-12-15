@@ -26,6 +26,11 @@ ORIGENS_PERMITIDAS = [
 # API de integração (OAuth2 client credentials): validade do token, em segundos (padrão 1 hora, como no ORDS)
 OAUTH_VALIDADE_SEGUNDOS = int(os.environ.get("SIRF_OAUTH_VALIDADE", "3600"))
 
+# Central de comunicação (serviço Node). Depois de pôr uma mensagem na fila, a API chama
+# POST {COMUNICACAO_URL}/processar para acordar o serviço (no Render gratuito ele dorme).
+COMUNICACAO_URL = os.environ.get("COMUNICACAO_URL", "").rstrip("/")
+COMUNICACAO_CHAVE = os.environ.get("COMUNICACAO_CHAVE", "")
+
 # ----------------------------------------------------------------------------
 # Assistente de IA
 # As chaves ficam só no .env / no painel do Render, nunca no código.

@@ -1,0 +1,28 @@
+// Configuração lida das variáveis de ambiente.
+// Local: o "npm run dev" carrega o backend/.env (mesmo arquivo do Python).
+// Render: variáveis cadastradas em Environment.
+
+function texto(nome: string, padrao = ""): string {
+  return (process.env[nome] ?? padrao).trim();
+}
+
+function numero(nome: string, padrao: number): number {
+  const valor = Number(process.env[nome]);
+  return Number.isFinite(valor) && valor > 0 ? valor : padrao;
+}
+
+export const config = {
+  databaseUrl: texto("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/sirf"),
+  porta: numero("PORT", 8100),
+  intervaloSegundos: numero("COM_INTERVALO_SEGUNDOS", 15),
+  tamanhoLote: numero("COM_TAMANHO_LOTE", 10),
+  // Chave combinada com a API Python para chamar POST /processar
+  chaveProcessar: texto("COMUNICACAO_CHAVE"),
+
+  email: {
+    provedor: texto("EMAIL_PROVEDOR", "simulado"), // brevo | simulado
+    brevoApiKey: texto("BREVO_API_KEY"),
+    remetenteEmail: texto("BREVO_REMETENTE_EMAIL"),
+    remetenteNome: texto("BREVO_REMETENTE_NOME", "SIRF - Prefeitura Modelo"),
+  },
+};
