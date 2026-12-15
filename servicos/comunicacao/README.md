@@ -1,7 +1,7 @@
 # SIRF - Central de comunicação (Node.js + TypeScript)
 
 Envia as mensagens que estão na fila do Postgres (`sirf.com_notificacoes`).
-Hoje: **e-mail** (Brevo ou simulado). Depois: SMS (Vonage) e WhatsApp.
+Hoje: **e-mail** (Brevo ou simulado) e **SMS** (Vonage ou simulado). Depois: WhatsApp.
 
 ```
 Regra no banco / API Python ── sirf.fn_com_enfileirar(...) ──► fila (PENDENTE)
@@ -25,6 +25,9 @@ O serviço não tem regra de negócio: quem decide o texto, a validação e as n
 | `BREVO_API_KEY` | `xkeysib-...` |
 | `BREVO_REMETENTE_EMAIL` | o e-mail confirmado como remetente no Brevo |
 | `BREVO_REMETENTE_NOME` | `SIRF - Prefeitura Modelo` |
+| `SMS_PROVEDOR` | `vonage`, `simulado` ou vazio (SMS desligado) |
+| `VONAGE_API_KEY` / `VONAGE_API_SECRET` | credenciais da Vonage |
+| `VONAGE_REMETENTE` | `SIRF` (opcional) |
 | `COM_INTERVALO_SEGUNDOS` | `15` (opcional) |
 
 ## Rodar (na pasta `servicos/comunicacao`)

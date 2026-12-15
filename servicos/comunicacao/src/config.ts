@@ -25,4 +25,11 @@ export const config = {
     remetenteEmail: texto("BREVO_REMETENTE_EMAIL"),
     remetenteNome: texto("BREVO_REMETENTE_NOME", "SIRF - Prefeitura Modelo"),
   },
+
+  sms: {
+    provedor: texto("SMS_PROVEDOR"), // vonage | simulado | vazio (canal desligado: as mensagens esperam na fila)
+    vonageApiKey: texto("VONAGE_API_KEY"),
+    vonageApiSecret: texto("VONAGE_API_SECRET"),
+    remetente: texto("VONAGE_REMETENTE", "SIRF"),
+  },
 };
