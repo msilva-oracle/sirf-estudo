@@ -23,6 +23,9 @@ ORIGENS_PERMITIDAS = [
     if origem.strip()
 ]
 
+# API de integração (OAuth2 client credentials): validade do token, em segundos (padrão 1 hora, como no ORDS)
+OAUTH_VALIDADE_SEGUNDOS = int(os.environ.get("SIRF_OAUTH_VALIDADE", "3600"))
+
 # ----------------------------------------------------------------------------
 # Assistente de IA
 # As chaves ficam só no .env / no painel do Render, nunca no código.

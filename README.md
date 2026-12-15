@@ -105,3 +105,18 @@ Correções em relação ao APEX/Oracle:
 - O CPF é texto, sem perder os zeros à esquerda.
 - O histórico registra a inclusão, guarda o código na exclusão e cobre **todas** as colunas.
 - Senhas guardadas com hash PBKDF2; o token de sessão fica só como hash no banco.
+
+## API de integração (OAuth2, como no ORDS)
+
+Outros sistemas usam a API com **client credentials** e **token opaco de 1 hora**.
+
+1. Crie as tabelas e a função: rode `banco/09_api_oauth.sql` (local e no Neon).
+2. Cadastre um sistema cliente (na pasta `backend`, com o `.venv` ativado):
+   `python -m app.api_clientes criar TESTE "Cliente de teste" indicadores:ler,assistente:perguntar`
+   O `client_secret` aparece uma vez só.
+3. Pegue o token: `curl -u CLIENT_ID:CLIENT_SECRET -d grant_type=client_credentials http://localhost:8000/oauth/token`
+4. Use: `curl -H "Authorization: Bearer TOKEN" http://localhost:8000/api/v1/indicadores/pessoas`
+5. Venceu (1 hora)? Peça outro token no passo 3.
+
+Pelo navegador: `http://localhost:8000/docs`, botão **Authorize**.
+Outros comandos: `python -m app.api_clientes listar | novo-secret | escopos | desativar | ativar`.

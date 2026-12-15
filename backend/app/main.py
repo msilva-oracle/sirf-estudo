@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import Connection, errors
 
-from . import assistente, config, servico
+from . import assistente, config, oauth, rotas_api, servico
 from .atividades import rotas as rotas_atividades
 from .banco import conexao
 from .dependencias import token_da_requisicao as _token
@@ -54,6 +54,16 @@ _MENSAGENS_PYDANTIC = {
 @app.exception_handler(servico.ErroNegocio)
 async def _erro_negocio(_: Request, erro: servico.ErroNegocio):
     return JSONResponse(status_code=erro.status, content={"mensagem": erro.mensagem, "erros": erro.erros})
+
+
+@app.exception_handler(oauth.ErroOAuth)
+async def _erro_oauth(_: Request, erro: oauth.ErroOAuth):
+    # Formato do OAuth2 (RFC 6749/6750), o mesmo que o ORDS devolve
+    cabecalhos = {"Cache-Control": "no-store"}
+    if erro.status == 401:
+        cabecalhos["WWW-Authenticate"] = f'Bearer error="{erro.erro}"'
+    return JSONResponse(status_code=erro.status, headers=cabecalhos,
+                        content={"error": erro.erro, "error_description": erro.descricao})
 
 
 @app.exception_handler(assistente.ErroAssistente)
@@ -178,6 +188,10 @@ def historico_pessoa(pessoa_id: int, conn: Connection = Depends(conexao), _: dic
 # Mobiliário
 # ----------------------------------------------------------------------------
 app.include_router(rotas_atividades.router)
+
+# API de integração para outros sistemas (OAuth2 client credentials, como no ORDS)
+app.include_router(rotas_api.router_oauth)
+app.include_router(rotas_api.router_v1)
 
 
 # ----------------------------------------------------------------------------

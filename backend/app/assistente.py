@@ -66,15 +66,8 @@ def _ferramentas(conn: Connection):
     def resumo_cadastro() -> dict:
         """Totais do cadastro de Pessoas: quantidade de pessoas físicas e jurídicas,
         ativas e inativas, e quantas empresas têm CNPJ alfanumérico."""
-        return conn.execute("""
-            SELECT count(*)                                              AS total,
-                   count(*) FILTER (WHERE pess_tip_pessoa = 'F')         AS fisicas,
-                   count(*) FILTER (WHERE pess_tip_pessoa = 'J')         AS juridicas,
-                   count(*) FILTER (WHERE sta_ativo = 'S')               AS ativas,
-                   count(*) FILTER (WHERE sta_ativo = 'N')               AS inativas,
-                   count(*) FILTER (WHERE pess_num_cgc ~ '[A-Z]')        AS cnpj_alfanumerico,
-                   count(*) FILTER (WHERE sta_servidor = 'S')            AS servidores
-              FROM sirf.rf_pessoas""").fetchone()
+        # Mesma função do banco usada pela API de integração: os dois sempre dão o mesmo número
+        return conn.execute("SELECT * FROM sirf.fn_indicadores_pessoas()").fetchone()
 
     def buscar_pessoas(nome: str = "", documento: str = "", tipo: str = "",
                        somente_cnpj_alfanumerico: bool = False, limite: int = 10) -> dict:
