@@ -1,4 +1,4 @@
-// Assistente IA: perguntas em português sobre o cadastro de Pessoas, respondidas pelo Gemini
+// Assistente IA: perguntas em português sobre o cadastro de Pessoas, respondidas pelo Gemini ou pelo OpenRouter
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { IconeAvancar, IconeChat } from '../componentes/Icones'
@@ -29,8 +29,8 @@ export default function Chat() {
     setTexto('')
     setPensando(true)
     try {
-      const { resposta } = await api.chat(pergunta, historico)
-      setMensagens((atual) => [...atual, { papel: 'assistente', texto: resposta }])
+      const { resposta, modelo } = await api.chat(pergunta, historico)
+      setMensagens((atual) => [...atual, { papel: 'assistente', texto: resposta, modelo }])
     } catch (erro) {
       setMensagens((atual) => [...atual, { papel: 'erro', texto: erro.message || 'Não foi possível falar com o assistente.' }])
     } finally {
@@ -45,7 +45,7 @@ export default function Chat() {
         <div>
           <h1 className="pagina__titulo">Assistente IA</h1>
           <p className="pagina__subtitulo">
-            Pergunte sobre o cadastro de Pessoas. O Gemini consulta o banco (somente leitura) e responde.
+            Pergunte sobre o cadastro de Pessoas. A IA consulta o banco (somente leitura) e responde.
           </p>
         </div>
       </header>
@@ -60,7 +60,10 @@ export default function Chat() {
             </div>
           )}
           {mensagens.map((m, i) => (
-            <div key={i} className={`chat__balao chat__balao--${m.papel}`}>{m.texto}</div>
+            <div key={i} className={`chat__balao chat__balao--${m.papel}`}>
+              {m.texto}
+              {m.modelo && <span className="chat__modelo">{m.modelo}</span>}
+            </div>
           ))}
           {pensando && <div className="chat__pensando">Consultando o banco…</div>}
           <div ref={fim} />

@@ -108,3 +108,4 @@ class PerguntaChat(BaseModel):
 
 class RespostaChat(BaseModel):
     resposta: str
+    modelo: str | None = None   # "provedor:modelo" que respondeu (ex.: openrouter:deepseek/deepseek-chat)

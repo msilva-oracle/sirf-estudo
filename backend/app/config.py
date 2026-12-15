@@ -23,10 +23,40 @@ ORIGENS_PERMITIDAS = [
     if origem.strip()
 ]
 
-# Assistente de IA (Gemini). A chave vem do Google AI Studio e fica só no .env / no painel do Render.
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-# Lista em ordem de preferência; se um modelo for aposentado ou estourar a cota, usa o próximo.
-# Para trocar sem mexer no código: variável GEMINI_MODELOS no Render, separada por vírgula.
+# ----------------------------------------------------------------------------
+# Assistente de IA
+# As chaves ficam só no .env / no painel do Render, nunca no código.
+# ----------------------------------------------------------------------------
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")          # https://aistudio.google.com/apikey
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")  # https://openrouter.ai/keys
+
+# Modelos do Gemini (mantido para compatibilidade com o .env e o Render antigos)
 GEMINI_MODELOS = [m.strip() for m in os.environ.get(
     "GEMINI_MODELOS", "gemini-3.5-flash-lite,gemini-3.5-flash,gemini-2.5-flash-lite"
 ).split(",") if m.strip()]
+
+# Modelos do OpenRouter, no formato "fornecedor/modelo" (ex.: deepseek/deepseek-chat).
+# Escolha em https://openrouter.ai/models filtrando por "Tools" (o chat precisa de ferramentas).
+OPENROUTER_MODELOS = [m.strip() for m in os.environ.get("OPENROUTER_MODELOS", "").split(",") if m.strip()]
+
+
+def _lista_ia() -> list[tuple[str, str]]:
+    """Ordem em que o assistente tenta os modelos: lista de (provedor, modelo).
+
+    IA_MODELOS manda em tudo, ex.:
+        IA_MODELOS=openrouter:deepseek/deepseek-chat,gemini:gemini-3.5-flash-lite
+    Sem IA_MODELOS: primeiro os do Gemini, depois os do OpenRouter.
+    Provedor sem chave configurada é pulado automaticamente.
+    """
+    texto = os.environ.get("IA_MODELOS", "").strip()
+    if not texto:
+        return [("gemini", m) for m in GEMINI_MODELOS] + [("openrouter", m) for m in OPENROUTER_MODELOS]
+    lista = []
+    for item in texto.split(","):
+        provedor, _, modelo = item.strip().partition(":")   # só o 1o ":" separa (modelo pode ter ":free")
+        if provedor and modelo:
+            lista.append((provedor.strip().lower(), modelo.strip()))
+    return lista
+
+
+IA_MODELOS = _lista_ia()

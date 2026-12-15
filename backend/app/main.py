@@ -181,9 +181,9 @@ app.include_router(rotas_atividades.router)
 
 
 # ----------------------------------------------------------------------------
-# Assistente de IA (Gemini) - só leitura, exige login
+# Assistente de IA (Gemini / OpenRouter) - só leitura, exige login
 # ----------------------------------------------------------------------------
 @app.post("/api/chat", response_model=RespostaChat)
 def conversar(dados: PerguntaChat, _: dict = Depends(usuario_logado)):
     historico = [m.model_dump() for m in dados.historico]
-    return {"resposta": assistente.perguntar(dados.pergunta.strip(), historico)}
+    return assistente.perguntar(dados.pergunta.strip(), historico)
