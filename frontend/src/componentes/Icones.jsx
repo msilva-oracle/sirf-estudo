@@ -82,3 +82,9 @@ export const IconeMartelo = (p) => (
 export const IconeChat = (p) => (
   <svg {...base} {...p}><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9.5h8M8 12.5h5" /></svg>
 )
+export const IconeEmail = (p) => (
+  <svg {...base} {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+)
+export const IconeCelular = (p) => (
+  <svg {...base} {...p}><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></svg>
+)

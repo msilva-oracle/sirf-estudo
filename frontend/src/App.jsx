@@ -7,6 +7,7 @@ import Pesquisa from './paginas/Pesquisa'
 import Ficha from './paginas/Ficha'
 import Chat from './paginas/Chat'
 import WhatsApp from './paginas/WhatsApp'
+import Envios from './paginas/Envios'
 import Mobiliario from './paginas/Mobiliario'
 import Atividades from './paginas/Atividades'
 import Atividade from './paginas/Atividade'
@@ -81,6 +82,12 @@ export default function App() {
   } else if (partes[0] === 'atividades') {
     pagina = <Atividades params={params} />
     trilha = [['Mobiliário', '#/mobiliario'], ['Atividades']]
+  } else if (partes[0] === 'email') {
+    pagina = <Envios key="EMAIL" canal="EMAIL" />
+    trilha = [['E-mail']]
+  } else if (partes[0] === 'sms') {
+    pagina = <Envios key="SMS" canal="SMS" />
+    trilha = [['SMS']]
   } else if (partes[0] === 'whatsapp') {
     pagina = <WhatsApp />
     trilha = [['WhatsApp']]

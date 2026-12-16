@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import Connection, errors
 
-from . import assistente, config, oauth, rotas_api, servico, whatsapp_rotas
+from . import assistente, comunicacao_rotas, config, oauth, rotas_api, servico, whatsapp_rotas
 from .atividades import rotas as rotas_atividades
 from .banco import conexao
 from .dependencias import token_da_requisicao as _token
@@ -196,6 +196,8 @@ app.include_router(rotas_api.router_v1)
 # Central de comunicação - tela de conversas do WhatsApp (exige login)
 app.include_router(whatsapp_rotas.router)
 app.include_router(whatsapp_rotas.router_interno)
+# Central de comunicação - telas de e-mail e SMS (exige login)
+app.include_router(comunicacao_rotas.router)
 
 
 # ----------------------------------------------------------------------------
