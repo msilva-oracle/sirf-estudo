@@ -31,6 +31,11 @@ OAUTH_VALIDADE_SEGUNDOS = int(os.environ.get("SIRF_OAUTH_VALIDADE", "3600"))
 COMUNICACAO_URL = os.environ.get("COMUNICACAO_URL", "").rstrip("/")
 COMUNICACAO_CHAVE = os.environ.get("COMUNICACAO_CHAVE", "")
 
+# Chatbot do WhatsApp (atendente virtual). S = ligado, N = desligado (tudo cai na tela de conversas).
+CHATBOT_WHATSAPP = os.environ.get("CHATBOT_WHATSAPP", "N").strip().upper() == "S"
+# Depois que um atendente responde pela tela, o robô fica quieto naquela conversa por este tempo
+CHATBOT_PAUSA_HUMANO_MINUTOS = int(os.environ.get("CHATBOT_PAUSA_HUMANO_MINUTOS", "120"))
+
 # ----------------------------------------------------------------------------
 # Assistente de IA
 # As chaves ficam só no .env / no painel do Render, nunca no código.

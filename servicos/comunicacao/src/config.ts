@@ -18,6 +18,8 @@ export const config = {
   tamanhoLote: numero("COM_TAMANHO_LOTE", 10),
   // Chave combinada com a API Python para chamar POST /processar
   chaveProcessar: texto("COMUNICACAO_CHAVE"),
+  // Endereço da API Python: o chatbot é avisado lá quando chega mensagem (mesma chave COMUNICACAO_CHAVE)
+  sirfApiUrl: texto("SIRF_API_URL").replace(/\/+$/, ""),
 
   email: {
     provedor: texto("EMAIL_PROVEDOR", "simulado"), // brevo | simulado

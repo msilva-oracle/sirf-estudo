@@ -36,6 +36,23 @@ Pessoa física tem CPF (tipo F); pessoa jurídica tem CNPJ (tipo J).
 CNPJ alfanumérico é o CNPJ que tem letras (novo padrão da Receita Federal).
 Se a pergunta não for sobre o cadastro de Pessoas, diga educadamente que só responde sobre ele."""
 
+# Perfil PÚBLICO: o atendente virtual do WhatsApp. Ninguém está identificado ali,
+# então ele não vê dados de nenhum contribuinte (só a ferramenta de totais do cadastro).
+INSTRUCOES_PUBLICO = """Você é o atendente virtual da Prefeitura Modelo no WhatsApp (sistema SIRF).
+Responda em português do Brasil, com cordialidade, em no máximo 3 frases curtas, sem markdown.
+Você NÃO tem acesso a dados de nenhum contribuinte: não peça, não comente e não confirme CPF, CNPJ,
+nomes, débitos, parcelamentos, certidões ou cadastro de uma pessoa ou empresa.
+Você pode: cumprimentar, explicar o que faz e informar números gerais do cadastro (use a ferramenta).
+Nunca invente informação.
+Quando a pessoa pedir algo que você não pode ou não sabe responder (dados pessoais, débitos, segunda via,
+certidões, reclamações, assuntos fora do SIRF) ou pedir para falar com uma pessoa, responda começando
+exatamente com [ATENDENTE] e, depois, uma frase curta avisando que um atendente vai continuar o atendimento."""
+
+PERFIS = {
+    "interno": (INSTRUCOES, ("resumo_cadastro", "buscar_pessoas")),
+    "publico": (INSTRUCOES_PUBLICO, ("resumo_cadastro",)),
+}
+
 
 log = logging.getLogger("sirf.assistente")
 
@@ -152,7 +169,7 @@ ESQUEMAS_OPENAI = [
 # ----------------------------------------------------------------------------
 # Entrada principal
 # ----------------------------------------------------------------------------
-def perguntar(pergunta: str, historico: list[dict]) -> dict:
+def perguntar(pergunta: str, historico: list[dict], perfil: str = "interno") -> dict:
     """Devolve {"resposta": texto, "modelo": "provedor:modelo"}."""
     candidatos = _modelos_disponiveis()
     if not candidatos:
@@ -166,7 +183,9 @@ def perguntar(pergunta: str, historico: list[dict]) -> dict:
     # Conexão própria e SOMENTE LEITURA: mesmo que algo dê errado, o chat não consegue alterar o banco
     with psycopg.connect(config.DATABASE_URL, row_factory=dict_row) as conn:
         conn.read_only = True
-        return _responder(candidatos, _ferramentas(conn), mensagens)
+        instrucoes, permitidas = PERFIS[perfil]
+        ferramentas = [f for f in _ferramentas(conn) if f.__name__ in permitidas]
+        return _responder(candidatos, ferramentas, mensagens, instrucoes)
 
 
 def _modelos_disponiveis() -> list[tuple[str, str]]:
@@ -181,12 +200,12 @@ def _modelos_disponiveis() -> list[tuple[str, str]]:
     return disponiveis
 
 
-def _responder(candidatos, ferramentas, mensagens) -> dict:
+def _responder(candidatos, ferramentas, mensagens, instrucoes: str = INSTRUCOES) -> dict:
     """Tenta os modelos em ordem. Se um falhar de um jeito "passageiro", passa para o próximo."""
     executores = {"gemini": _gemini, "openrouter": _openrouter}
     for provedor, modelo in candidatos:
         try:
-            texto = executores[provedor](modelo, ferramentas, mensagens)
+            texto = executores[provedor](modelo, ferramentas, mensagens, instrucoes)
             log.info("Assistente respondeu com %s:%s", provedor, modelo)
             return {
                 "resposta": (texto or "").strip() or "Não consegui montar uma resposta. Tente perguntar de outro jeito.",
@@ -205,14 +224,14 @@ def _responder(candidatos, ferramentas, mensagens) -> dict:
 # ----------------------------------------------------------------------------
 # Gemini (SDK google-genai, function calling automático)
 # ----------------------------------------------------------------------------
-def _gemini(modelo: str, ferramentas, mensagens: list[dict]) -> str:
+def _gemini(modelo: str, ferramentas, mensagens: list[dict], instrucoes: str = INSTRUCOES) -> str:
     from google import genai
     from google.genai import errors, types
 
     conteudos = [types.Content(role="model" if m["papel"] == "assistente" else "user",
                                parts=[types.Part(text=m["texto"])]) for m in mensagens]
     configuracao = types.GenerateContentConfig(
-        system_instruction=INSTRUCOES,
+        system_instruction=instrucoes,
         tools=ferramentas,   # o SDK chama as funções sozinho
         temperature=0.2,
     )
@@ -227,9 +246,9 @@ def _gemini(modelo: str, ferramentas, mensagens: list[dict]) -> str:
 # ----------------------------------------------------------------------------
 # OpenRouter (API no formato OpenAI; o laço de ferramentas é feito aqui)
 # ----------------------------------------------------------------------------
-def _openrouter(modelo: str, ferramentas, mensagens: list[dict]) -> str:
+def _openrouter(modelo: str, ferramentas, mensagens: list[dict], instrucoes: str = INSTRUCOES) -> str:
     por_nome = {f.__name__: f for f in ferramentas}
-    conversa = [{"role": "system", "content": INSTRUCOES}]
+    conversa = [{"role": "system", "content": instrucoes}]
     conversa += [{"role": "assistant" if m["papel"] == "assistente" else "user", "content": m["texto"]}
                  for m in mensagens]
 
@@ -237,7 +256,8 @@ def _openrouter(modelo: str, ferramentas, mensagens: list[dict]) -> str:
         dados = _post_openrouter({
             "model": modelo,
             "messages": conversa,
-            "tools": ESQUEMAS_OPENAI,
+            # Só o "contrato" das ferramentas liberadas para este perfil
+            "tools": [e for e in ESQUEMAS_OPENAI if e["function"]["name"] in por_nome],
             "temperature": 0.2,
         })
         if dados.get("error"):   # o OpenRouter às vezes devolve 200 com o erro do fornecedor dentro

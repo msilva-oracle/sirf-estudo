@@ -123,6 +123,8 @@ export async function receberEvento(
   assinatura: string | undefined,
   appSecret: string,
   repositorio: RepositorioWebhook,
+  /** Chamado para cada mensagem NOVA gravada (o chatbot entra aqui). Não bloqueia a resposta à Meta. */
+  aoReceber?: (id: number, mensagem: MensagemRecebida) => void,
 ): Promise<Resposta> {
   if (!assinaturaValida(corpoBruto, assinatura, appSecret)) {
     console.warn("[WHATSAPP] webhook recusado: assinatura inválida");
@@ -139,6 +141,7 @@ export async function receberEvento(
   const { mensagens, entregas } = extrairEventos(payload);
   for (const m of mensagens) {
     const id = await repositorio.registrarRecebida(m);
+    if (id && aoReceber) aoReceber(id, m);
     console.log(`[WHATSAPP] recebida de ${m.remetente} (${m.tipo})${id ? ` -> #${id}` : " (repetida, ignorada)"}`);
   }
   for (const e of entregas) {

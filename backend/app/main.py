@@ -195,6 +195,7 @@ app.include_router(rotas_api.router_v1)
 
 # Central de comunicação - tela de conversas do WhatsApp (exige login)
 app.include_router(whatsapp_rotas.router)
+app.include_router(whatsapp_rotas.router_interno)
 
 
 # ----------------------------------------------------------------------------

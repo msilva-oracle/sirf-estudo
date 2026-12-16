@@ -97,6 +97,16 @@ describe("extrairEventos", () => {
 });
 
 describe("receberEvento (POST)", () => {
+  it("avisa o chatbot só das mensagens novas (repetidas não)", async () => {
+    const avisados: number[] = [];
+    const corpo = Buffer.from(JSON.stringify(payloadMensagem));
+    const repoNovo = { registrarRecebida: async () => 42, registrarEntrega: async () => true };
+    await receberEvento(corpo, assinar(corpo), SEGREDO, repoNovo, (id) => avisados.push(id));
+    const repoRepetido = { registrarRecebida: async () => null, registrarEntrega: async () => true };
+    await receberEvento(corpo, assinar(corpo), SEGREDO, repoRepetido, (id) => avisados.push(id));
+    expect(avisados).toEqual([42]);
+  });
+
   it("assinatura válida: grava mensagens e entregas", async () => {
     const { repo, recebidas, entregas } = repositorioFalso();
     const corpo = Buffer.from(JSON.stringify(payloadMensagem));

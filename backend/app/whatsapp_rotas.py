@@ -12,18 +12,22 @@ import re
 from datetime import datetime
 
 import psycopg
-from fastapi import APIRouter, Depends, Query
+import hmac
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, model_validator
 
-from . import comunicacao, servico
+from . import chatbot, comunicacao, config, servico
 from .banco import conexao
 from .dependencias import usuario_logado
 
 log = logging.getLogger("sirf.whatsapp")
 
 router = APIRouter(prefix="/api/whatsapp", tags=["Central de comunicação - WhatsApp"])
+# Chamadas entre os serviços (Node -> Python), protegidas pela chave combinada COMUNICACAO_CHAVE
+router_interno = APIRouter(prefix="/api/interno", tags=["Interno (entre serviços)"], include_in_schema=False)
 
 
 class Conversa(BaseModel):
@@ -123,3 +127,13 @@ def enviar(dados: EnvioWhatsapp, conn: Connection = Depends(conexao), usuario: d
     log.info("WhatsApp #%s enfileirado por %s (%s)", novo_id, origem, modelo)
     comunicacao.acordar()
     return {"id": novo_id, "situacao": "PENDENTE"}
+
+
+@router_interno.post("/whatsapp/chatbot/{recebida_id}", status_code=202)
+def acionar_chatbot(recebida_id: int, tarefas: BackgroundTasks,
+                    x_comunicacao_chave: str | None = Header(None)):
+    """O serviço Node chama aqui quando chega mensagem. Responde na hora e o robô trabalha em seguida."""
+    if not config.COMUNICACAO_CHAVE or not hmac.compare_digest(x_comunicacao_chave or "", config.COMUNICACAO_CHAVE):
+        raise servico.NaoAutenticado("Chave inválida.")
+    tarefas.add_task(chatbot.processar, recebida_id)
+    return {"recebida_id": recebida_id, "chatbot": config.CHATBOT_WHATSAPP}

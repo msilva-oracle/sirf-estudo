@@ -176,6 +176,9 @@ export default function WhatsApp() {
                   <div key={`${m.direcao}-${m.id}`} className={`zap__balao zap__balao--${m.direcao === 'ENVIADA' ? 'enviada' : 'recebida'}`}>
                     <span className="zap__texto">{m.texto}</span>
                     <span className="zap__rodape">
+                      {m.direcao === 'ENVIADA' && m.origem?.startsWith('CHATBOT') && <span className="zap__robo" title="Respondida pelo atendente virtual">🤖 robô</span>}
+                      {m.direcao === 'ENVIADA' && m.origem?.startsWith('SIRF:') && <span className="zap__humano" title="Enviada pela tela">{m.origem.slice(5)}</span>}
+                      {m.direcao === 'RECEBIDA' && ['ENCAMINHADA', 'ERRO'].includes(m.origem) && m.situacao === 'NOVA' && <span className="zap__atendente">aguarda atendente</span>}
                       {m.direcao === 'ENVIADA' && m.modelo && m.modelo !== 'LIVRE' && <span className="zap__modelo">{m.modelo}</span>}
                       {hora(m.data)}
                       {m.direcao === 'ENVIADA' && <Situacao m={m} />}

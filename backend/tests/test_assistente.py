@@ -56,7 +56,7 @@ def test_ferramenta_inexistente_ou_parametro_errado_vira_erro_para_o_modelo():
 
 
 def test_troca_para_o_proximo_modelo_quando_um_falha(monkeypatch):
-    def falha(modelo, ferramentas, mensagens):
+    def falha(modelo, ferramentas, mensagens, instrucoes=None):
         raise assistente._ErroProvedor("cota esgotada", 429)
 
     monkeypatch.setattr(assistente, "_gemini", falha)

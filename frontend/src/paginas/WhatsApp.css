@@ -37,3 +37,6 @@
 .zap__vazio--grande { margin: auto; max-width: 320px; }
 .zap__erro { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--raio-p); background: var(--vermelho-claro); color: var(--vermelho); }
 @media (max-width: 760px) { .zap { grid-template-columns: 1fr; height: auto; } .zap__lista { max-height: 240px; } }
+.zap__robo { background: var(--violeta-claro); color: var(--violeta); border-radius: 4px; padding: 0 5px; }
+.zap__humano { background: var(--superficie-2); color: var(--tinta-2); border-radius: 4px; padding: 0 5px; }
+.zap__atendente { background: #fff3cd; color: #8a6100; border-radius: 4px; padding: 0 5px; }

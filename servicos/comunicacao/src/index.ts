@@ -121,6 +121,7 @@ async function atender(req: http.IncomingMessage, res: http.ServerResponse): Pro
         Array.isArray(assinatura) ? assinatura[0] : assinatura,
         config.whatsapp.appSecret,
         repositorioWebhook,
+        avisarChatbot,
       );
       res.writeHead(r.status, { "content-type": "text/plain" }).end(r.corpo);
       return;
@@ -128,6 +129,19 @@ async function atender(req: http.IncomingMessage, res: http.ServerResponse): Pro
   }
 
   res.writeHead(404).end();
+}
+
+/** Avisa a API Python que chegou mensagem nova: lá o assistente de IA decide a resposta.
+ *  "Dispara e esquece": a Meta precisa da nossa resposta rápido, e a API pode estar acordando. */
+function avisarChatbot(id: number): void {
+  if (!config.sirfApiUrl) return;
+  fetch(`${config.sirfApiUrl}/api/interno/whatsapp/chatbot/${id}`, {
+    method: "POST",
+    headers: { "x-comunicacao-chave": config.chaveProcessar },
+    signal: AbortSignal.timeout(90_000),
+  })
+    .then((r) => console.log(`[CHATBOT] mensagem #${id} entregue à API (${r.status})`))
+    .catch((erro) => console.warn(`[CHATBOT] não consegui avisar a API sobre #${id}: ${(erro as Error).message}`));
 }
 
 function iniciarServidor(): void {

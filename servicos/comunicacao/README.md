@@ -34,6 +34,7 @@ O serviço não tem regra de negócio: quem decide o texto, a validação e as n
 | `WHATSAPP_VERSAO_API` | `v23.0` (opcional) |
 | `WHATSAPP_VERIFY_TOKEN` | texto combinado com a Meta ao cadastrar o webhook |
 | `WHATSAPP_APP_SECRET` | App Secret do app na Meta (confere a assinatura do webhook) |
+| `SIRF_API_URL` | endereço da API Python (o chatbot é avisado lá quando chega mensagem) |
 | `COM_INTERVALO_SEGUNDOS` | `15` (opcional) |
 
 ## Rodar (na pasta `servicos/comunicacao`)
