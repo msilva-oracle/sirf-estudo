@@ -13,7 +13,6 @@ Pela linha de comando (igual ao ORDS):
 """
 
 import logging
-import threading
 from datetime import datetime
 from typing import Literal
 
@@ -27,7 +26,7 @@ from psycopg import Connection
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from . import assistente, config, oauth, servico
+from . import assistente, comunicacao, oauth, servico
 from .banco import conexao
 from .esquemas import MensagemChat, RespostaChat
 
@@ -173,20 +172,7 @@ def enfileirar_notificacao(dados: NotificacaoEntrada, conn: Connection = Depends
 
 
 def _acordar_comunicacao() -> None:
-    """Avisa o serviço Node que há mensagem na fila, sem fazer o cliente da API esperar.
-    No Render gratuito o serviço pode estar dormindo: a chamada o acorda (leva até ~1 min)."""
-    if not config.COMUNICACAO_URL:
-        return
-
-    def chamar():
-        import httpx
-        try:
-            httpx.post(f"{config.COMUNICACAO_URL}/processar", timeout=90,
-                       headers={"X-Comunicacao-Chave": config.COMUNICACAO_CHAVE})
-        except httpx.HTTPError as erro:
-            log.warning("Não consegui acordar a central de comunicação: %s", erro)
-
-    threading.Thread(target=chamar, daemon=True).start()
+    comunicacao.acordar()
 
 
 @router_v1.get("/notificacoes/{notificacao_id}", response_model=NotificacaoSituacao,

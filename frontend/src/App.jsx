@@ -6,6 +6,7 @@ import Menu from './paginas/Menu'
 import Pesquisa from './paginas/Pesquisa'
 import Ficha from './paginas/Ficha'
 import Chat from './paginas/Chat'
+import WhatsApp from './paginas/WhatsApp'
 import Mobiliario from './paginas/Mobiliario'
 import Atividades from './paginas/Atividades'
 import Atividade from './paginas/Atividade'
@@ -80,6 +81,9 @@ export default function App() {
   } else if (partes[0] === 'atividades') {
     pagina = <Atividades params={params} />
     trilha = [['Mobiliário', '#/mobiliario'], ['Atividades']]
+  } else if (partes[0] === 'whatsapp') {
+    pagina = <WhatsApp />
+    trilha = [['WhatsApp']]
   } else if (partes[0] === 'chat') {
     pagina = <Chat />
     trilha = [['Assistente IA']]

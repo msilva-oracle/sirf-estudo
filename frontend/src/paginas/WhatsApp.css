@@ -1,0 +1,39 @@
+
+/* ------------------------------------------------- Central de comunicação: WhatsApp */
+.zap { display: grid; grid-template-columns: 320px 1fr; height: 70vh; min-height: 480px; overflow: hidden; }
+.zap__lista { border-right: 1px solid var(--linha); display: flex; flex-direction: column; min-height: 0; }
+.zap__lista ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.zap__nova { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--linha); }
+.zap__nova .entrada { flex: 1; }
+.zap__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--linha); background: transparent; text-align: left; cursor: pointer; }
+.zap__item:hover { background: var(--superficie-2); }
+.zap__item--ativo { background: var(--petroleo-claro); }
+.zap__avatar { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #25d366; color: #fff; font-weight: 600; }
+.zap__resumo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.zap__nome { font-weight: 600; }
+.zap__previa { color: var(--tinta-2); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zap__meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; color: var(--tinta-3); }
+.zap__contador { background: #25d366; color: #fff; border-radius: 999px; min-width: 20px; padding: 0 6px; text-align: center; font-weight: 600; }
+.zap__conversa { display: flex; flex-direction: column; min-height: 0; background: #efeae2; }
+.zap__cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; background: var(--superficie); border-bottom: 1px solid var(--linha); }
+.zap__cabecalho small { display: block; color: var(--tinta-3); }
+.zap__janela { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: var(--vermelho-claro); color: var(--vermelho); }
+.zap__janela--aberta { background: var(--verde-claro); color: var(--verde); }
+.zap__mensagens { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.zap__balao { max-width: 70%; padding: 6px 10px 4px; border-radius: 8px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; }
+.zap__balao--recebida { align-self: flex-start; background: #fff; border-top-left-radius: 2px; }
+.zap__balao--enviada { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 2px; }
+.zap__texto { white-space: pre-wrap; word-break: break-word; }
+.zap__rodape { align-self: flex-end; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--tinta-3); margin-top: 2px; }
+.zap__modelo { background: var(--petroleo-claro); color: var(--petroleo); border-radius: 4px; padding: 0 5px; }
+.zap__estado { display: inline-flex; align-items: center; gap: 2px; }
+.zap__estado--lida { color: #34b7f1; font-weight: 600; }
+.zap__estado--erro { color: var(--vermelho); }
+.zap__detalhe-erro { font-size: 12px; color: var(--vermelho); margin-top: 4px; }
+.zap__escrever { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; background: var(--superficie); border-top: 1px solid var(--linha); }
+.zap__escrever textarea { flex: 1; resize: none; }
+.zap__escrever--fechada { align-items: center; justify-content: space-between; font-size: 13.5px; color: var(--tinta-2); }
+.zap__vazio { color: var(--tinta-2); padding: 16px; text-align: center; }
+.zap__vazio--grande { margin: auto; max-width: 320px; }
+.zap__erro { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--raio-p); background: var(--vermelho-claro); color: var(--vermelho); }
+@media (max-width: 760px) { .zap { grid-template-columns: 1fr; height: auto; } .zap__lista { max-height: 240px; } }

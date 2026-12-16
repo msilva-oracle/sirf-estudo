@@ -16,6 +16,7 @@ const MODULOS = [
   { nome: 'Pessoas', cor: 'petroleo', icone: IconePessoas, link: '#/pessoas', pagina: 'RF00016' },
   { nome: 'Dívida ativa e execução fiscal', cor: 'vermelho', icone: IconeMartelo },
   { nome: 'Assistente IA (Gemini)', cor: 'violeta', icone: IconeChat, link: '#/chat', pagina: 'IA' },
+  { nome: 'WhatsApp (central de comunicação)', cor: 'verde', icone: IconeAtendimento, link: '#/whatsapp', pagina: 'COM' },
   { nome: 'Configurações', cor: 'ardosia', icone: IconeEngrenagem },
 ]
 

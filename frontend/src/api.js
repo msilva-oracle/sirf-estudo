@@ -84,4 +84,9 @@ export const api = {
 
   chat: (pergunta, historico) =>
     requisitar('/chat', { method: 'POST', body: json({ pergunta, historico }) }),
+
+  // Central de comunicação - WhatsApp
+  whatsappConversas: () => requisitar('/whatsapp/conversas'),
+  whatsappConversa: (telefone) => requisitar(`/whatsapp/conversas/${encodeURIComponent(telefone)}`),
+  whatsappEnviar: (dados) => requisitar('/whatsapp/enviar', { method: 'POST', body: json(dados) }),
 }
