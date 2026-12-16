@@ -32,6 +32,8 @@ O serviço não tem regra de negócio: quem decide o texto, a validação e as n
 | `WHATSAPP_TOKEN` | token permanente do usuário do sistema (Meta Business) |
 | `WHATSAPP_PHONE_NUMBER_ID` | "Identificação do número de telefone" no painel da Meta |
 | `WHATSAPP_VERSAO_API` | `v23.0` (opcional) |
+| `WHATSAPP_VERIFY_TOKEN` | texto combinado com a Meta ao cadastrar o webhook |
+| `WHATSAPP_APP_SECRET` | App Secret do app na Meta (confere a assinatura do webhook) |
 | `COM_INTERVALO_SEGUNDOS` | `15` (opcional) |
 
 ## Rodar (na pasta `servicos/comunicacao`)

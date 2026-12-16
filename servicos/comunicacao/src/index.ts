@@ -7,6 +7,7 @@
 //   GET  /saude      -> o Render usa para saber se o serviço está de pé
 //   POST /processar  -> a API Python chama quando põe algo na fila. No plano gratuito do Render
 //                       o serviço "dorme" sem acesso; essa chamada acorda e processa na hora.
+//   GET/POST /webhooks/whatsapp -> a Meta entrega mensagens recebidas e confirmações de entrega.
 //
 // Rodar local:  npm run dev   (lê o backend/.env)
 
@@ -17,9 +18,12 @@ import { FilaPostgres } from "./fila.js";
 import { processarLote } from "./processador.js";
 import { provedoresConfigurados } from "./provedores/index.js";
 import type { Provedor } from "./tipos.js";
+import { RepositorioWebhookPostgres } from "./webhook/repositorio.js";
+import { receberEvento, verificarCadastro } from "./webhook/whatsapp.js";
 
 const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 3 });
 const fila = new FilaPostgres(pool);
+const repositorioWebhook = new RepositorioWebhookPostgres(pool);
 const provedores = provedoresConfigurados();
 const ocupado = new Set<string>(); // evita dois ciclos ao mesmo tempo no mesmo canal
 
@@ -61,29 +65,85 @@ async function escutarBanco(): Promise<void> {
   }
 }
 
-function iniciarSaude(): void {
+/** Lê o corpo da requisição sem transformar (o webhook precisa dos bytes exatos para conferir a assinatura). */
+function lerCorpo(req: http.IncomingMessage, limite = 1_000_000): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const partes: Buffer[] = [];
+    let tamanho = 0;
+    req.on("data", (parte: Buffer) => {
+      tamanho += parte.length;
+      if (tamanho > limite) {
+        reject(new Error("corpo grande demais"));
+        req.destroy();
+      } else partes.push(parte);
+    });
+    req.on("end", () => resolve(Buffer.concat(partes)));
+    req.on("error", reject);
+  });
+}
+
+async function atender(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+  const url = new URL(req.url ?? "/", "http://localhost");
+
+  if (url.pathname === "/saude") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({
+      ok: true,
+      canais: provedores.map((p) => `${p.canal}:${p.nome}`),
+      webhookWhatsapp: Boolean(config.whatsapp.verifyToken && config.whatsapp.appSecret),
+    }));
+    return;
+  }
+
+  if (url.pathname === "/processar" && req.method === "POST") {
+    if (!config.chaveProcessar || req.headers["x-comunicacao-chave"] !== config.chaveProcessar) {
+      res.writeHead(401).end();
+      return;
+    }
+    for (const p of provedores) void ciclo(p);
+    res.writeHead(202, { "content-type": "application/json" });
+    res.end(JSON.stringify({ processando: true }));
+    return;
+  }
+
+  // Webhook do WhatsApp: GET = cadastro na Meta; POST = mensagens e confirmações de entrega
+  if (url.pathname === "/webhooks/whatsapp") {
+    if (req.method === "GET") {
+      const r = verificarCadastro(url.searchParams, config.whatsapp.verifyToken);
+      res.writeHead(r.status, { "content-type": "text/plain" }).end(r.corpo);
+      return;
+    }
+    if (req.method === "POST") {
+      const corpo = await lerCorpo(req);
+      const assinatura = req.headers["x-hub-signature-256"];
+      const r = await receberEvento(
+        corpo,
+        Array.isArray(assinatura) ? assinatura[0] : assinatura,
+        config.whatsapp.appSecret,
+        repositorioWebhook,
+      );
+      res.writeHead(r.status, { "content-type": "text/plain" }).end(r.corpo);
+      return;
+    }
+  }
+
+  res.writeHead(404).end();
+}
+
+function iniciarServidor(): void {
   http
     .createServer((req, res) => {
-      if (req.url === "/saude") {
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ ok: true, canais: provedores.map((p) => `${p.canal}:${p.nome}`) }));
-      } else if (req.url === "/processar" && req.method === "POST") {
-        if (!config.chaveProcessar || req.headers["x-comunicacao-chave"] !== config.chaveProcessar) {
-          res.writeHead(401).end();
-          return;
-        }
-        for (const p of provedores) void ciclo(p);
-        res.writeHead(202, { "content-type": "application/json" });
-        res.end(JSON.stringify({ processando: true }));
-      } else {
-        res.writeHead(404).end();
-      }
+      atender(req, res).catch((erro) => {
+        console.error(`Erro em ${req.method} ${req.url}: ${(erro as Error).message}`);
+        if (!res.headersSent) res.writeHead(500);
+        res.end();
+      });
     })
-    .listen(config.porta, () => console.log(`Saúde em http://localhost:${config.porta}/saude`));
+    .listen(config.porta, () => console.log(`Servidor em http://localhost:${config.porta} (/saude, /processar, /webhooks/whatsapp)`));
 }
 
 console.log(`Central de comunicação: ${provedores.map((p) => `${p.canal} via ${p.nome}`).join(", ")}`);
-iniciarSaude();
+iniciarServidor();
 void escutarBanco();
 for (const p of provedores) {
   void ciclo(p);

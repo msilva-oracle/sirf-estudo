@@ -38,5 +38,9 @@ export const config = {
     token: texto("WHATSAPP_TOKEN"), // token permanente do usuário do sistema
     phoneNumberId: texto("WHATSAPP_PHONE_NUMBER_ID"),
     versaoApi: texto("WHATSAPP_VERSAO_API", "v23.0"),
+    // Webhook (receber mensagens): texto combinado com a Meta no cadastro do webhook
+    verifyToken: texto("WHATSAPP_VERIFY_TOKEN"),
+    // App Secret do app na Meta (Configurações do app > Básico): confere a assinatura de cada chamada
+    appSecret: texto("WHATSAPP_APP_SECRET"),
   },
 };
