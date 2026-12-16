@@ -1,6 +1,6 @@
 import {
   IconeAtendimento, IconeCasa, IconeChat, IconeCobranca, IconeEngrenagem, IconeLoja, IconeLupa, IconeMapa,
-  IconeMartelo, IconeMoedas, IconePessoas, IconeEmail, IconeCelular,
+  IconeMartelo, IconeMoedas, IconePessoas,
 } from '../componentes/Icones'
 
 // Os módulos do SIRF atual. Cada um tem a sua cor, para ser reconhecido de relance.
@@ -15,10 +15,7 @@ const MODULOS = [
   { nome: 'Fiscalização', cor: 'anil', icone: IconeLupa },
   { nome: 'Pessoas', cor: 'petroleo', icone: IconePessoas, link: '#/pessoas', pagina: 'RF00016' },
   { nome: 'Dívida ativa e execução fiscal', cor: 'vermelho', icone: IconeMartelo },
-  { nome: 'Assistente IA (Gemini)', cor: 'violeta', icone: IconeChat, link: '#/chat', pagina: 'IA' },
-  { nome: 'WhatsApp (central de comunicação)', cor: 'verde', icone: IconeAtendimento, link: '#/whatsapp', pagina: 'COM' },
-  { nome: 'E-mail (central de comunicação)', cor: 'azul', icone: IconeEmail, link: '#/email', pagina: 'COM' },
-  { nome: 'SMS (central de comunicação)', cor: 'laranja', icone: IconeCelular, link: '#/sms', pagina: 'COM' },
+  { nome: 'Central de comunicação', cor: 'violeta', icone: IconeChat, link: '#/comunicacao', pagina: 'COM' },
   { nome: 'Configurações', cor: 'ardosia', icone: IconeEngrenagem },
 ]
 

@@ -8,10 +8,14 @@ import Ficha from './paginas/Ficha'
 import Chat from './paginas/Chat'
 import WhatsApp from './paginas/WhatsApp'
 import Envios from './paginas/Envios'
+import Comunicacao from './paginas/Comunicacao'
 import Mobiliario from './paginas/Mobiliario'
 import Atividades from './paginas/Atividades'
 import Atividade from './paginas/Atividade'
 import { IconeGrade, IconeSair } from './componentes/Icones'
+
+// Passo da trilha (Menu / Central de comunicação / ...) usado pelas telas de comunicação
+const CENTRAL = ['Central de comunicação', '#/comunicacao']
 
 function iniciais(nome) {
   return (nome || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase()
@@ -84,16 +88,19 @@ export default function App() {
     trilha = [['Mobiliário', '#/mobiliario'], ['Atividades']]
   } else if (partes[0] === 'email') {
     pagina = <Envios key="EMAIL" canal="EMAIL" />
-    trilha = [['E-mail']]
+    trilha = [CENTRAL, ['E-mail']]
   } else if (partes[0] === 'sms') {
     pagina = <Envios key="SMS" canal="SMS" />
-    trilha = [['SMS']]
+    trilha = [CENTRAL, ['SMS']]
   } else if (partes[0] === 'whatsapp') {
     pagina = <WhatsApp />
-    trilha = [['WhatsApp']]
+    trilha = [CENTRAL, ['WhatsApp']]
   } else if (partes[0] === 'chat') {
     pagina = <Chat />
-    trilha = [['Assistente IA']]
+    trilha = [CENTRAL, ['Assistente IA']]
+  } else if (partes[0] === 'comunicacao') {
+    pagina = <Comunicacao />
+    trilha = [['Central de comunicação']]
   } else {
     pagina = <Menu usuario={usuario} />
   }
