@@ -12,6 +12,9 @@ import Comunicacao from './paginas/Comunicacao'
 import Mobiliario from './paginas/Mobiliario'
 import Atividades from './paginas/Atividades'
 import Atividade from './paginas/Atividade'
+import AtendimentoPesquisa from './paginas/AtendimentoPesquisa'
+import AtendimentoDebitos from './paginas/AtendimentoDebitos'
+import AtendimentoLancamento from './paginas/AtendimentoLancamento'
 import { IconeGrade, IconeSair } from './componentes/Icones'
 
 // Passo da trilha (Menu / Central de comunicação / ...) usado pelas telas de comunicação
@@ -86,6 +89,15 @@ export default function App() {
   } else if (partes[0] === 'atividades') {
     pagina = <Atividades params={params} />
     trilha = [['Mobiliário', '#/mobiliario'], ['Atividades']]
+  } else if (partes[0] === 'atendimento' && partes[1] === 'lancamentos' && /^\d+$/.test(partes[2] || '')) {
+    pagina = <AtendimentoLancamento key={partes[2]} lancId={Number(partes[2])} />
+    trilha = [['Atendimento ao contribuinte', '#/atendimento'], ['Lançamento']]
+  } else if (partes[0] === 'atendimento' && /^\d+$/.test(partes[1] || '')) {
+    pagina = <AtendimentoDebitos key={partes[1]} cuniId={Number(partes[1])} params={params} />
+    trilha = [['Atendimento ao contribuinte', '#/atendimento'], [`Cadastro ${partes[1]}`]]
+  } else if (partes[0] === 'atendimento') {
+    pagina = <AtendimentoPesquisa params={params} />
+    trilha = [['Atendimento ao contribuinte']]
   } else if (partes[0] === 'email') {
     pagina = <Envios key="EMAIL" canal="EMAIL" />
     trilha = [CENTRAL, ['E-mail']]

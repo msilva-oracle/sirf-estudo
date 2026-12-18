@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from psycopg import Connection, errors
 
 from . import assistente, comunicacao_rotas, config, oauth, rotas_api, servico, whatsapp_rotas
+from .atendimento import rotas as rotas_atendimento
 from .atividades import rotas as rotas_atividades
 from .banco import conexao
 from .dependencias import token_da_requisicao as _token
@@ -188,6 +189,9 @@ def historico_pessoa(pessoa_id: int, conn: Connection = Depends(conexao), _: dic
 # Mobiliário
 # ----------------------------------------------------------------------------
 app.include_router(rotas_atividades.router)
+
+# Atendimento ao contribuinte: pesquisa, débitos, lançamento e extrato (RF00220, RF00221, RF00115)
+app.include_router(rotas_atendimento.router)
 
 # API de integração para outros sistemas (OAuth2 client credentials, como no ORDS)
 app.include_router(rotas_api.router_oauth)

@@ -9,7 +9,7 @@ const MODULOS = [
   { nome: 'Logradouros e faces de quadra', cor: 'ambar', icone: IconeMapa },
   { nome: 'Imobiliário', cor: 'azul', icone: IconeCasa },
   { nome: 'Mobiliário', cor: 'turquesa', icone: IconeLoja, link: '#/mobiliario', pagina: 'RF00160' },
-  { nome: 'Atende Fácil', cor: 'rosa', icone: IconeAtendimento },
+  { nome: 'Atendimento ao contribuinte', cor: 'rosa', icone: IconeAtendimento, link: '#/atendimento', pagina: 'RF00220' },
   { nome: 'Arrecadação', cor: 'verde', icone: IconeMoedas },
   { nome: 'Cobrança administrativa', cor: 'laranja', icone: IconeCobranca },
   { nome: 'Fiscalização', cor: 'anil', icone: IconeLupa },

@@ -46,6 +46,35 @@ async function requisitar(caminho, opcoes = {}) {
   return corpo
 }
 
+// Baixa um arquivo da API (ex.: PDF) com o token da sessão e entrega ao navegador
+async function baixar(caminho) {
+  const token = sessao.token()
+  let resposta
+  try {
+    resposta = await fetch(`/api${caminho}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  } catch {
+    throw new ErroApi('Não foi possível falar com o servidor.', 0)
+  }
+  if (!resposta.ok) {
+    const corpo = await resposta.json().catch(() => null)
+    if (resposta.status === 401) {
+      sessao.limpar()
+      window.dispatchEvent(new CustomEvent('sirf:sessao-encerrada', { detail: corpo?.mensagem }))
+    }
+    throw new ErroApi(corpo?.mensagem || `Erro ${resposta.status} no servidor.`, resposta.status, corpo?.erros || {})
+  }
+  const disposicao = resposta.headers.get('Content-Disposition') || ''
+  const nome = decodeURIComponent((disposicao.match(/filename\*=UTF-8''([^;]+)/) || [])[1] || 'arquivo.pdf')
+  const url = URL.createObjectURL(await resposta.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = nome
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+
 const json = (dados) => JSON.stringify(dados)
 
 export const api = {
@@ -94,4 +123,23 @@ export const api = {
   comunicacaoModelos: (canal) => requisitar(`/comunicacao/modelos?canal=${canal}`),
   comunicacaoEnvios: (canal) => requisitar(`/comunicacao/envios?canal=${canal}`),
   comunicacaoEnviar: (dados) => requisitar('/comunicacao/enviar', { method: 'POST', body: json(dados) }),
+
+  // Atendimento ao contribuinte (RF00220 / RF00221 / RF00115)
+  atendimentoBuscar(filtros, pagina = 1, tamanho = 15) {
+    const params = new URLSearchParams({ pagina, tamanho })
+    for (const [chave, valor] of Object.entries(filtros)) {
+      if (valor) params.set(chave, valor)
+    }
+    return requisitar(`/atendimento/cadastros?${params}`)
+  },
+  atendimentoTributos: () => requisitar('/atendimento/tributos'),
+  atendimentoDebitos: (cuniId, data) =>
+    requisitar(`/atendimento/cadastros/${cuniId}/debitos${data ? `?data=${data}` : ''}`),
+  atendimentoExtrato(cuniId, data, parcelas) {
+    const params = new URLSearchParams()
+    if (data) params.set('data', data)
+    if (parcelas?.length) params.set('parcelas', parcelas.join(','))
+    return baixar(`/atendimento/cadastros/${cuniId}/extrato.pdf?${params}`)
+  },
+  atendimentoLancamento: (lancId) => requisitar(`/atendimento/lancamentos/${lancId}`),
 }
