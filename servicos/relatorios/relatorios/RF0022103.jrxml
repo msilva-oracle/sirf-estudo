@@ -1,0 +1,512 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  RF0022103 - Extrato de débitos (porte do relatório Oracle para o PostgreSQL / Neon)
+
+  O que mudou em relação ao original:
+  * As consultas chamam as funções do banco/18_relatorio_extrato.sql em vez de
+    PACK_SIRF.*, FNC_* e TABLE(PKG_OPERACOES.DEBITOS(...)). Totais e linhas usam a
+    mesma função, então sempre batem.
+  * Linguagem das expressões: java (era groovy).
+  * Cabeçalho próprio (o subrelatório RF00000_CABECALHO_HORIZONTAL_EXTRATO era do cliente).
+  * Saíram: QR Code da certidão (rf_certidoes_emitidas), dados do imobiliário
+    (lote, quadra, proprietário, compromissário, CIB) e sentença judicial:
+    voltam quando esses módulos forem migrados.
+  * Novo parâmetro P_PARCELAS: ids separados por vírgula, para o extrato só das
+    parcelas escolhidas na tela RF00221 (vazio = todas).
+
+  Parâmetros: P_CUNI_ID, P_DATA (dd/mm/aaaa), P_USUARIO, P_LGPD (S mascara o CPF), P_PARCELAS
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RF0022103" language="java" pageWidth="842" pageHeight="595" orientation="Landscape" whenNoDataType="NoDataSection" columnWidth="802" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" isSummaryWithPageHeaderAndFooter="true" uuid="d72ed4b4-e850-4607-a004-cde93781162c">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="SIRF Neon"/>
+	<property name="com.jaspersoft.studio.unit." value="pixel"/>
+	<style name="padrao" isDefault="true" fontName="DejaVu Sans" fontSize="8"/>
+	<style name="rotulo" style="padrao" fontSize="8" isBold="true"/>
+	<style name="titulo_coluna" style="padrao" fontSize="7" isBold="true" isUnderline="true"/>
+	<style name="valor" style="padrao" fontSize="7"/>
+	<style name="total" style="padrao" fontSize="8" isBold="true"/>
+	<subDataset name="debitos" uuid="f906a614-f578-4d0e-abd7-96fce5831f79">
+		<parameter name="P_CUNI_ID" class="java.lang.String"/>
+		<parameter name="P_DATA" class="java.lang.String"/>
+		<parameter name="P_PARCELAS" class="java.lang.String"/>
+		<queryString>
+			<![CDATA[SELECT * FROM sirf.fn_extrato_debitos($P{P_CUNI_ID}::bigint, to_date($P{P_DATA}, 'DD/MM/YYYY'), $P{P_PARCELAS})]]>
+		</queryString>
+		<field name="EXERCICIO" class="java.math.BigDecimal"/>
+		<field name="TIPO" class="java.math.BigDecimal"/>
+		<field name="TRIBUTO" class="java.lang.String"/>
+		<field name="LANC_NUM_LANCTO" class="java.math.BigDecimal"/>
+		<field name="NUM_PROC_ADM" class="java.lang.String"/>
+		<field name="SITUACAO" class="java.lang.String"/>
+		<field name="STATUS" class="java.lang.String"/>
+		<field name="PRINCIPAL" class="java.math.BigDecimal"/>
+		<field name="CORRECAO" class="java.math.BigDecimal"/>
+		<field name="MULTA" class="java.math.BigDecimal"/>
+		<field name="JUROS" class="java.math.BigDecimal"/>
+		<field name="HONORARIOS" class="java.math.BigDecimal"/>
+		<field name="TOTAL" class="java.math.BigDecimal"/>
+	</subDataset>
+	<subDataset name="Totais" uuid="97ec38c7-b5ab-49b0-a026-ff62040cf66a">
+		<parameter name="P_CUNI_ID" class="java.lang.String"/>
+		<parameter name="P_DATA" class="java.lang.String"/>
+		<parameter name="P_PARCELAS" class="java.lang.String"/>
+		<queryString>
+			<![CDATA[SELECT sum(principal) AS principal, sum(correcao) AS correcao, sum(multa) AS multa,
+       sum(juros) AS juros, sum(honorarios) AS honorarios, sum(total) AS total
+  FROM sirf.fn_extrato_debitos($P{P_CUNI_ID}::bigint, to_date($P{P_DATA}, 'DD/MM/YYYY'), $P{P_PARCELAS})]]>
+		</queryString>
+		<field name="PRINCIPAL" class="java.math.BigDecimal"/>
+		<field name="CORRECAO" class="java.math.BigDecimal"/>
+		<field name="MULTA" class="java.math.BigDecimal"/>
+		<field name="JUROS" class="java.math.BigDecimal"/>
+		<field name="HONORARIOS" class="java.math.BigDecimal"/>
+		<field name="TOTAL" class="java.math.BigDecimal"/>
+	</subDataset>
+	<subDataset name="Suspensos" uuid="5d1e8ebc-97c9-4641-8af0-794cedf7994a">
+		<parameter name="P_CUNI_ID" class="java.lang.String"/>
+		<parameter name="P_DATA" class="java.lang.String"/>
+		<parameter name="P_PARCELAS" class="java.lang.String"/>
+		<queryString>
+			<![CDATA[SELECT * FROM sirf.fn_extrato_suspensos($P{P_CUNI_ID}::bigint, to_date($P{P_DATA}, 'DD/MM/YYYY'), $P{P_PARCELAS})]]>
+		</queryString>
+		<field name="EXERCICIO" class="java.math.BigDecimal"/>
+		<field name="TRIBUTO" class="java.lang.String"/>
+		<field name="LANC_NUM_LANCTO" class="java.math.BigDecimal"/>
+		<field name="SITUACAO_AVISO" class="java.lang.String"/>
+		<field name="PRINCIPAL" class="java.math.BigDecimal"/>
+		<field name="CORRECAO" class="java.math.BigDecimal"/>
+		<field name="MULTA" class="java.math.BigDecimal"/>
+		<field name="JUROS" class="java.math.BigDecimal"/>
+		<field name="HONORARIOS" class="java.math.BigDecimal"/>
+		<field name="TOTAL" class="java.math.BigDecimal"/>
+	</subDataset>
+	<subDataset name="Totais_Susp" uuid="e8e0d692-674e-4f5c-8057-08609cf40e5f">
+		<parameter name="P_CUNI_ID" class="java.lang.String"/>
+		<parameter name="P_DATA" class="java.lang.String"/>
+		<parameter name="P_PARCELAS" class="java.lang.String"/>
+		<queryString>
+			<![CDATA[SELECT sum(principal) AS tot_principal, sum(correcao) AS tot_correcao, sum(multa) AS tot_multa,
+       sum(juros) AS tot_juros, sum(honorarios) AS tot_honorarios, sum(total) AS tot_total
+  FROM sirf.fn_extrato_suspensos($P{P_CUNI_ID}::bigint, to_date($P{P_DATA}, 'DD/MM/YYYY'), $P{P_PARCELAS})]]>
+		</queryString>
+		<field name="TOT_PRINCIPAL" class="java.math.BigDecimal"/>
+		<field name="TOT_CORRECAO" class="java.math.BigDecimal"/>
+		<field name="TOT_MULTA" class="java.math.BigDecimal"/>
+		<field name="TOT_JUROS" class="java.math.BigDecimal"/>
+		<field name="TOT_HONORARIOS" class="java.math.BigDecimal"/>
+		<field name="TOT_TOTAL" class="java.math.BigDecimal"/>
+	</subDataset>
+	<parameter name="P_CUNI_ID" class="java.lang.String"/>
+	<parameter name="P_DATA" class="java.lang.String"/>
+	<parameter name="P_USUARIO" class="java.lang.String"/>
+	<parameter name="P_LGPD" class="java.lang.String">
+		<defaultValueExpression><![CDATA["N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_PARCELAS" class="java.lang.String"/>
+	<queryString>
+		<![CDATA[SELECT * FROM sirf.fn_extrato_cabecalho($P{P_CUNI_ID}::bigint, to_date($P{P_DATA}, 'DD/MM/YYYY'), $P{P_LGPD}, $P{P_PARCELAS})]]>
+	</queryString>
+	<field name="INSCRICAO" class="java.lang.String"/>
+	<field name="TIPO_INSCRICAO" class="java.lang.String"/>
+	<field name="DAT_ABERTURA" class="java.lang.String"/>
+	<field name="DAT_ENCERRAMENTO" class="java.lang.String"/>
+	<field name="PROPRIETARIO" class="java.lang.String"/>
+	<field name="NOME_FANTASIA" class="java.lang.String"/>
+	<field name="CPF_CNPJ" class="java.lang.String"/>
+	<field name="ENDERECO_LOCAL" class="java.lang.String"/>
+	<field name="CORRESPONDENCIA" class="java.lang.String"/>
+	<field name="ATIVIDADE" class="java.lang.String"/>
+	<field name="RESSALVAS" class="java.lang.String"/>
+	<field name="TOTAL_DEB" class="java.lang.Long"/>
+	<field name="TOTAL_SUSP" class="java.lang.Long"/>
+	<pageHeader>
+		<band height="44" splitType="Stretch">
+			<staticText>
+				<reportElement x="0" y="0" width="500" height="18" uuid="0b6c3a51-5a0e-4a3e-9e61-1a8f1f3e2a01"/>
+				<textElement>
+					<font size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[PREFEITURA MODELO]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="18" width="500" height="13" uuid="0b6c3a51-5a0e-4a3e-9e61-1a8f1f3e2a02"/>
+				<textElement>
+					<font size="9"/>
+				</textElement>
+				<text><![CDATA[Secretaria Municipal da Fazenda]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="500" y="0" width="300" height="18" uuid="0b6c3a51-5a0e-4a3e-9e61-1a8f1f3e2a03"/>
+				<textElement textAlignment="Right">
+					<font size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[EXTRATO DE DÉBITOS]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="500" y="18" width="300" height="13" uuid="0b6c3a51-5a0e-4a3e-9e61-1a8f1f3e2a04"/>
+				<textElement textAlignment="Right">
+					<font size="9"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_PARCELAS} == null || $P{P_PARCELAS}.trim().isEmpty() ? "Todos os débitos em aberto" : "Somente as parcelas selecionadas"]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="0" y="36" width="800" height="1" uuid="0b6c3a51-5a0e-4a3e-9e61-1a8f1f3e2a05"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineColor="#1A4D63"/>
+				</graphicElement>
+			</line>
+		</band>
+	</pageHeader>
+	<columnHeader>
+		<band height="150" splitType="Stretch">
+			<printWhenExpression><![CDATA[$V{PAGE_NUMBER} == 1]]></printWhenExpression>
+			<frame>
+				<reportElement x="0" y="2" width="800" height="140" uuid="0c607257-b971-4f7f-960f-916447ff0cb1"/>
+				<rectangle radius="10">
+					<reportElement x="0" y="0" width="800" height="140" uuid="2737d1fd-5b47-4a54-a757-006259619d46"/>
+					<graphicElement>
+						<pen lineWidth="0.5"/>
+					</graphicElement>
+				</rectangle>
+				<staticText>
+					<reportElement x="13" y="8" width="500" height="14" uuid="887b3c64-9e38-4954-982c-d125cc027839"/>
+					<textElement>
+						<font size="11" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Dados Cadastrais]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="579" y="8" width="90" height="14" uuid="07a105c4-42ab-413a-9e91-41f025283643"/>
+					<textElement textAlignment="Right">
+						<font size="11" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Data base:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement x="674" y="8" width="114" height="14" uuid="122b5d07-078e-4407-b85c-9976c94b633b"/>
+					<textElement>
+						<font size="11"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$P{P_DATA}]]></textFieldExpression>
+				</textField>
+				<textField>
+					<reportElement style="rotulo" x="13" y="30" width="110" height="13" uuid="8e915080-f6de-484f-98d9-afb6a40c8670"/>
+					<textFieldExpression><![CDATA["Inscrição:"]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="125" y="30" width="190" height="13" uuid="3b6fcf87-ec03-4348-b478-bf0ae12c1aec"/>
+					<textFieldExpression><![CDATA[$F{INSCRICAO} + ($F{TIPO_INSCRICAO} == null ? "" : "  (" + $F{TIPO_INSCRICAO} + ")")]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="rotulo" x="320" y="30" width="70" height="13" uuid="4fccfa1f-f6bf-4678-9a5a-6cf9e2055d08"/>
+					<text><![CDATA[Nº Cadastro:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement x="392" y="30" width="75" height="13" uuid="01c32c4d-15b1-4e73-8510-2193ef8533bc"/>
+					<textFieldExpression><![CDATA[$P{P_CUNI_ID}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement style="rotulo" x="474" y="30" width="56" height="13" uuid="5cd2eeb5-e343-44e6-8279-8b9d805715b5">
+						<printWhenExpression><![CDATA[$F{DAT_ABERTURA} != null]]></printWhenExpression>
+					</reportElement>
+					<textFieldExpression><![CDATA["Abertura:"]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="532" y="30" width="70" height="13" uuid="02555f7b-e71b-4fac-998a-e35d03054c4a"/>
+					<textFieldExpression><![CDATA[$F{DAT_ABERTURA}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement style="rotulo" x="609" y="30" width="78" height="13" uuid="6a0c8813-b1e4-4f93-a43d-3352eb1433b8">
+						<printWhenExpression><![CDATA[$F{DAT_ENCERRAMENTO} != null]]></printWhenExpression>
+					</reportElement>
+					<textFieldExpression><![CDATA["Encerramento:"]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="689" y="30" width="100" height="13" uuid="90ba7773-5d65-4a07-b492-90c478966c5d"/>
+					<textFieldExpression><![CDATA[$F{DAT_ENCERRAMENTO}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="rotulo" x="13" y="47" width="110" height="13" uuid="a745faa9-298d-4829-b0c9-7bc6c9f31394"/>
+					<text><![CDATA[Contribuinte:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement x="125" y="47" width="345" height="13" uuid="906efb39-aca3-4404-b027-16ad7150d8f9"/>
+					<textFieldExpression><![CDATA[$F{PROPRIETARIO}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="rotulo" x="474" y="47" width="56" height="13" uuid="d5c10f76-335b-4886-939d-95060d7213c7"/>
+					<text><![CDATA[CPF/CNPJ:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement x="532" y="47" width="257" height="13" uuid="df9faacb-4b56-4388-9348-7f3a99b8b3cf"/>
+					<textFieldExpression><![CDATA[$F{CPF_CNPJ}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="rotulo" x="13" y="64" width="110" height="13" uuid="0c607257-b971-4f7f-960f-916447ff0c01"/>
+					<text><![CDATA[Nome fantasia:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement x="125" y="64" width="664" height="13" uuid="0c607257-b971-4f7f-960f-916447ff0c02"/>
+					<textFieldExpression><![CDATA[$F{NOME_FANTASIA} == null ? "-" : $F{NOME_FANTASIA}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="rotulo" x="13" y="81" width="110" height="13" uuid="387fd56c-e8c4-48dd-bb42-e6b90b73d0a0"/>
+					<text><![CDATA[Local:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement x="125" y="81" width="664" height="13" uuid="4f66347d-16c6-4a26-9fef-b68aec8d3e83"/>
+					<textFieldExpression><![CDATA[$F{ENDERECO_LOCAL} == null ? "NÃO INFORMADO" : $F{ENDERECO_LOCAL}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="rotulo" x="13" y="98" width="110" height="13" uuid="119c1e5c-f046-4b38-9577-3294891a2230"/>
+					<text><![CDATA[Correspondência:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement x="125" y="98" width="664" height="13" uuid="2dd41344-214b-4845-bb7a-9adf4fa71334"/>
+					<textFieldExpression><![CDATA[$F{CORRESPONDENCIA} != null ? $F{CORRESPONDENCIA} : ($F{ENDERECO_LOCAL} == null ? "NÃO INFORMADO" : "O MESMO DO LOCAL")]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="rotulo" x="13" y="115" width="110" height="13" uuid="8e15d46f-193e-4835-97d4-9941354011cf"/>
+					<text><![CDATA[Atividade:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement x="125" y="115" width="440" height="13" uuid="6db3ef87-02ad-4c16-b84a-981edd39c9ef"/>
+					<textFieldExpression><![CDATA[$F{ATIVIDADE} == null ? "-" : $F{ATIVIDADE}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="570" y="115" width="219" height="13" forecolor="#A13434" uuid="6db3ef87-02ad-4c16-b84a-981edd39c901">
+						<printWhenExpression><![CDATA[$F{RESSALVAS} != null]]></printWhenExpression>
+					</reportElement>
+					<textElement textAlignment="Right">
+						<font isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA["Atenção: " + $F{RESSALVAS}]]></textFieldExpression>
+				</textField>
+			</frame>
+		</band>
+	</columnHeader>
+	<detail>
+		<!-- Título e cabeçalho das colunas da posição analítica -->
+		<band height="36">
+			<printWhenExpression><![CDATA[$F{TOTAL_DEB} > 0]]></printWhenExpression>
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="0" width="800" height="18" backcolor="#CCCCCC" uuid="fe985ae5-151b-47f0-b897-9750b3ec212a"/>
+				<box leftPadding="6">
+					<pen lineWidth="0.5"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font size="10" isBold="true"/>
+				</textElement>
+				<text><![CDATA[POSIÇÃO ANALÍTICA DE LANÇAMENTOS]]></text>
+			</staticText>
+			<staticText><reportElement style="titulo_coluna" x="4" y="22" width="30" height="12" uuid="07d45f07-4337-46e3-8c0a-24a0a663beb2"/><text><![CDATA[Ano]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="36" y="22" width="170" height="12" uuid="16f0876b-90c4-4c3a-96d2-0a443b41209d"/><text><![CDATA[Tributo]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="208" y="22" width="38" height="12" uuid="e9b7cac4-8968-4ed1-83f5-b62c17d6ed0a"/><textElement textAlignment="Right"/><text><![CDATA[Aviso]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="248" y="22" width="62" height="12" uuid="bf2ec15d-3c9d-4f22-9ad8-a60c7337c349"/><textElement textAlignment="Right"/><text><![CDATA[Principal]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="312" y="22" width="55" height="12" uuid="a44b23cc-195d-4808-9567-c54d81284abf"/><textElement textAlignment="Right"/><text><![CDATA[Correção]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="369" y="22" width="50" height="12" uuid="a5e81fdf-185d-4e13-981f-8accf187dbe3"/><textElement textAlignment="Right"/><text><![CDATA[Multa]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="421" y="22" width="55" height="12" uuid="81c5b956-09f5-4f59-9af6-a18016ede090"/><textElement textAlignment="Right"/><text><![CDATA[Juros]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="478" y="22" width="58" height="12" uuid="840ff454-ccbd-4388-a250-85ecb0048691"/><textElement textAlignment="Right"/><text><![CDATA[Honorários]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="538" y="22" width="65" height="12" uuid="d147564f-d7fb-42ce-acf5-721a3b2aabb1"/><textElement textAlignment="Right"/><text><![CDATA[Total]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="612" y="22" width="53" height="12" uuid="be02fd73-eb18-43b4-91b4-c744041637b6"/><text><![CDATA[CDA/Ano]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="667" y="22" width="53" height="12" uuid="f450c792-716c-4cf0-a01d-e6d66299f9db"/><text><![CDATA[Feito/Ano]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="722" y="22" width="76" height="12" uuid="984c138e-39bc-4b12-bb63-7790fc7cb90a"/><text><![CDATA[Status]]></text></staticText>
+		</band>
+		<!-- Linhas: um lançamento por linha -->
+		<band height="13">
+			<printWhenExpression><![CDATA[$F{TOTAL_DEB} > 0]]></printWhenExpression>
+			<componentElement>
+				<reportElement x="0" y="0" width="800" height="12" uuid="9f296429-5acf-4ee9-96b3-6137610bf8a8"/>
+				<jr:list xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" printOrder="Vertical">
+					<datasetRun subDataset="debitos" uuid="8c2e77b0-2b5f-4a28-8407-054e79894089">
+						<datasetParameter name="P_CUNI_ID"><datasetParameterExpression><![CDATA[$P{P_CUNI_ID}]]></datasetParameterExpression></datasetParameter>
+						<datasetParameter name="P_DATA"><datasetParameterExpression><![CDATA[$P{P_DATA}]]></datasetParameterExpression></datasetParameter>
+						<datasetParameter name="P_PARCELAS"><datasetParameterExpression><![CDATA[$P{P_PARCELAS}]]></datasetParameterExpression></datasetParameter>
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:listContents height="12" width="800">
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="4" y="0" width="30" height="11" uuid="c63fb6c5-f85c-48fd-b508-04ea7b0e54b2"/><textFieldExpression><![CDATA[$F{EXERCICIO}]]></textFieldExpression></textField>
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="36" y="0" width="170" height="11" uuid="2bc843c7-1841-4326-9483-af7281bb9681"/><textFieldExpression><![CDATA[$F{TRIBUTO}]]></textFieldExpression></textField>
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="208" y="0" width="38" height="11" uuid="46f4659d-11b4-4c64-83f6-16d799688097"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{LANC_NUM_LANCTO}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="248" y="0" width="62" height="11" uuid="101add25-7e31-44f6-8f9e-919d8c54ad3c"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{PRINCIPAL}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="312" y="0" width="55" height="11" uuid="80950d32-48fc-43d9-a2b3-23e6704848c6"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{CORRECAO}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="369" y="0" width="50" height="11" uuid="a81d18b9-3a67-4af7-869a-fbb3bf485960"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{MULTA}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="421" y="0" width="55" height="11" uuid="333a8b33-7645-49a4-87bb-0c99c685c0e4"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{JUROS}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="478" y="0" width="58" height="11" uuid="c7212ece-a8e5-4d73-8d6c-bc8c963c872b"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{HONORARIOS}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="538" y="0" width="65" height="11" uuid="130e4dc9-aa1c-4487-910f-2fd3b37a0901"/><textElement textAlignment="Right"><font isBold="true"/></textElement><textFieldExpression><![CDATA[$F{TOTAL}]]></textFieldExpression></textField>
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="612" y="0" width="53" height="11" uuid="ef803e1b-a714-4b2b-906b-9e9e4d7c6c4f"/><textFieldExpression><![CDATA[$F{NUM_PROC_ADM}]]></textFieldExpression></textField>
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="667" y="0" width="53" height="11" uuid="2be58a59-f0b0-46ef-966f-1336f5539f48"/><textFieldExpression><![CDATA[$F{SITUACAO}]]></textFieldExpression></textField>
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="722" y="0" width="76" height="11" uuid="684c0f22-b308-442d-a4b0-3d51b1e19899"/><textFieldExpression><![CDATA[$F{STATUS}]]></textFieldExpression></textField>
+					</jr:listContents>
+				</jr:list>
+			</componentElement>
+		</band>
+		<!-- Totais da posição analítica -->
+		<band height="22">
+			<printWhenExpression><![CDATA[$F{TOTAL_DEB} > 0]]></printWhenExpression>
+			<line>
+				<reportElement x="0" y="1" width="800" height="1" uuid="63b02340-f129-4295-b135-563eacdd51c4"/>
+				<graphicElement><pen lineWidth="0.5"/></graphicElement>
+			</line>
+			<staticText>
+				<reportElement style="total" x="36" y="5" width="170" height="12" uuid="805fed0a-ab0d-47d6-afe3-32b9e516e3b3"/>
+				<text><![CDATA[Totais]]></text>
+			</staticText>
+			<componentElement>
+				<reportElement x="0" y="5" width="800" height="13" uuid="06e54bf1-e199-4ed7-9845-bb04b07910b1"/>
+				<jr:list xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" printOrder="Vertical">
+					<datasetRun subDataset="Totais" uuid="d022e00d-d6a1-4a1d-ac88-a1d60bc694fd">
+						<datasetParameter name="P_CUNI_ID"><datasetParameterExpression><![CDATA[$P{P_CUNI_ID}]]></datasetParameterExpression></datasetParameter>
+						<datasetParameter name="P_DATA"><datasetParameterExpression><![CDATA[$P{P_DATA}]]></datasetParameterExpression></datasetParameter>
+						<datasetParameter name="P_PARCELAS"><datasetParameterExpression><![CDATA[$P{P_PARCELAS}]]></datasetParameterExpression></datasetParameter>
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:listContents height="13" width="800">
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="248" y="0" width="62" height="12" uuid="60c8bf3a-87b0-477c-a80c-d71056b705f4"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{PRINCIPAL}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="312" y="0" width="55" height="12" uuid="f44058f4-d5e6-4a86-b4f7-09a53af9dbb2"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{CORRECAO}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="369" y="0" width="50" height="12" uuid="c9b657a0-1204-4e0e-95ca-c6f1d75a3ec8"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{MULTA}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="421" y="0" width="55" height="12" uuid="a264acea-6426-4548-838f-4ad240c2edb2"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{JUROS}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="478" y="0" width="58" height="12" uuid="b794272a-de5c-4b22-91cd-82c7b7a6712b"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{HONORARIOS}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="538" y="0" width="65" height="12" uuid="ed420185-190b-48fd-b31d-fe156b61ca17"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{TOTAL}]]></textFieldExpression></textField>
+					</jr:listContents>
+				</jr:list>
+			</componentElement>
+		</band>
+		<!-- Sem débitos -->
+		<band height="44">
+			<printWhenExpression><![CDATA[$F{TOTAL_DEB} == 0]]></printWhenExpression>
+			<rectangle>
+				<reportElement x="0" y="4" width="800" height="34" uuid="1ffc934a-0b34-4194-a58d-769435805d02"/>
+				<graphicElement><pen lineWidth="0.5"/></graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement x="15" y="11" width="770" height="20" uuid="1ffc934a-0b34-4194-a58d-769435805d01"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" isBold="true" isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Não existem débitos pendentes até a data base.]]></text>
+			</staticText>
+		</band>
+		<!-- Lançamentos suspensos / bloqueio judicial -->
+		<band height="40">
+			<printWhenExpression><![CDATA[$F{TOTAL_SUSP} > 0]]></printWhenExpression>
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="8" width="800" height="16" backcolor="#F2DEDE" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b43"/>
+				<box leftPadding="6"><pen lineWidth="0.5"/></box>
+				<textElement verticalAlignment="Middle">
+					<font size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[LANÇAMENTOS SUSPENSOS / BLOQUEIO JUDICIAL  (não entram no total acima)]]></text>
+			</staticText>
+			<staticText><reportElement style="titulo_coluna" x="4" y="27" width="30" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b01"/><text><![CDATA[Ano]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="36" y="27" width="170" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b02"/><text><![CDATA[Tributo]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="208" y="27" width="38" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b03"/><textElement textAlignment="Right"/><text><![CDATA[Aviso]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="248" y="27" width="62" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b04"/><textElement textAlignment="Right"/><text><![CDATA[Principal]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="312" y="27" width="55" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b05"/><textElement textAlignment="Right"/><text><![CDATA[Correção]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="369" y="27" width="50" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b06"/><textElement textAlignment="Right"/><text><![CDATA[Multa]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="421" y="27" width="55" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b07"/><textElement textAlignment="Right"/><text><![CDATA[Juros]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="478" y="27" width="58" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b08"/><textElement textAlignment="Right"/><text><![CDATA[Honorários]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="538" y="27" width="65" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b09"/><textElement textAlignment="Right"/><text><![CDATA[Total]]></text></staticText>
+			<staticText><reportElement style="titulo_coluna" x="612" y="27" width="186" height="12" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b10"/><text><![CDATA[Situação]]></text></staticText>
+		</band>
+		<band height="34">
+			<printWhenExpression><![CDATA[$F{TOTAL_SUSP} > 0]]></printWhenExpression>
+			<componentElement>
+				<reportElement x="0" y="0" width="800" height="12" uuid="7c55d1b5-f24e-42e5-ad59-f7070e8b4d35"/>
+				<jr:list xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" printOrder="Vertical">
+					<datasetRun subDataset="Suspensos" uuid="1fbff8d4-d2cf-46ec-8e1c-68acd37850fd">
+						<datasetParameter name="P_CUNI_ID"><datasetParameterExpression><![CDATA[$P{P_CUNI_ID}]]></datasetParameterExpression></datasetParameter>
+						<datasetParameter name="P_DATA"><datasetParameterExpression><![CDATA[$P{P_DATA}]]></datasetParameterExpression></datasetParameter>
+						<datasetParameter name="P_PARCELAS"><datasetParameterExpression><![CDATA[$P{P_PARCELAS}]]></datasetParameterExpression></datasetParameter>
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:listContents height="12" width="800">
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="4" y="0" width="30" height="11" uuid="013a2244-6126-4118-ae52-bb6476f819a6"/><textFieldExpression><![CDATA[$F{EXERCICIO}]]></textFieldExpression></textField>
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="36" y="0" width="170" height="11" uuid="6a35f4eb-b7d3-4e09-961f-4725cb1ebf02"/><textFieldExpression><![CDATA[$F{TRIBUTO}]]></textFieldExpression></textField>
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="208" y="0" width="38" height="11" uuid="a43c2131-e474-4170-bdb8-d534bcf12678"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{LANC_NUM_LANCTO}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="248" y="0" width="62" height="11" uuid="693985dc-f6dc-48cb-96bb-c28f0945f3b9"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{PRINCIPAL}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="312" y="0" width="55" height="11" uuid="f84d5380-2b87-4f15-8fc7-e1a1a1acfc69"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{CORRECAO}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="369" y="0" width="50" height="11" uuid="336c2889-8e71-43be-9b6d-ce3df7a14d0d"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{MULTA}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="421" y="0" width="55" height="11" uuid="3913d8d8-dcf2-46e6-be2e-a2cb8d25faff"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{JUROS}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="478" y="0" width="58" height="11" uuid="06c4ba76-7b18-4cc0-9900-368ae5779e70"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{HONORARIOS}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="valor" x="538" y="0" width="65" height="11" uuid="83bd78bd-a96f-4902-a28d-934d1b35b890"/><textElement textAlignment="Right"><font isBold="true"/></textElement><textFieldExpression><![CDATA[$F{TOTAL}]]></textFieldExpression></textField>
+						<textField isBlankWhenNull="true"><reportElement style="valor" x="612" y="0" width="186" height="11" uuid="5d703560-a1fd-4279-808b-53deb71895b6"/><textFieldExpression><![CDATA[$F{SITUACAO_AVISO}]]></textFieldExpression></textField>
+					</jr:listContents>
+				</jr:list>
+			</componentElement>
+			<line>
+				<reportElement positionType="Float" x="0" y="14" width="800" height="1" uuid="11958976-4f04-4e28-bb51-d3368bd941ec"/>
+				<graphicElement><pen lineWidth="0.5"/></graphicElement>
+			</line>
+			<componentElement>
+				<reportElement positionType="Float" x="0" y="18" width="800" height="13" uuid="0c428327-2b36-4cd8-9628-319de3115a25"/>
+				<jr:list xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" printOrder="Vertical">
+					<datasetRun subDataset="Totais_Susp" uuid="992ea597-ad5b-4281-8514-3a7d0a6c6c6f">
+						<datasetParameter name="P_CUNI_ID"><datasetParameterExpression><![CDATA[$P{P_CUNI_ID}]]></datasetParameterExpression></datasetParameter>
+						<datasetParameter name="P_DATA"><datasetParameterExpression><![CDATA[$P{P_DATA}]]></datasetParameterExpression></datasetParameter>
+						<datasetParameter name="P_PARCELAS"><datasetParameterExpression><![CDATA[$P{P_PARCELAS}]]></datasetParameterExpression></datasetParameter>
+						<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+					</datasetRun>
+					<jr:listContents height="13" width="800">
+						<staticText><reportElement style="total" x="36" y="0" width="170" height="12" uuid="bf83ae88-75c6-4ded-b70a-2aeb4cd03dde"/><text><![CDATA[Totais suspensos]]></text></staticText>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="248" y="0" width="62" height="12" uuid="04223c99-7ecc-43c2-b74e-669a6b495c90"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{TOT_PRINCIPAL}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="312" y="0" width="55" height="12" uuid="83da9c50-f289-476c-9941-fe58b3ca3a60"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{TOT_CORRECAO}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="369" y="0" width="50" height="12" uuid="ddadd2e3-1728-448e-a759-52f674d4c5ca"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{TOT_MULTA}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="421" y="0" width="55" height="12" uuid="2e8dba2a-87ca-4ffb-880d-a6056d15c339"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{TOT_JUROS}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="478" y="0" width="58" height="12" uuid="29b0fa47-18be-4e19-a4d9-d0d2f8f2d6c3"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{TOT_HONORARIOS}]]></textFieldExpression></textField>
+						<textField pattern="#,##0.00" isBlankWhenNull="true"><reportElement style="total" x="538" y="0" width="65" height="12" uuid="f9823dd4-631c-49e4-aa60-5c6f32d31812"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$F{TOT_TOTAL}]]></textFieldExpression></textField>
+					</jr:listContents>
+				</jr:list>
+			</componentElement>
+		</band>
+		<!-- Observação -->
+		<band height="26">
+			<staticText>
+				<reportElement x="0" y="8" width="800" height="16" forecolor="#4E5D6B" uuid="48f8ed91-dd1f-4b20-aec5-e41782817b20"/>
+				<textElement>
+					<font size="7" isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Correção, multa e juros calculados para a data base. Depois dessa data os valores mudam: emita a guia de pagamento atualizada. Este extrato não é certidão e não quita débitos.]]></text>
+			</staticText>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="17">
+			<line>
+				<reportElement x="0" y="1" width="800" height="1" uuid="b9d98138-6166-467c-bda1-1dcf9f4468fd"/>
+				<graphicElement><pen lineWidth="0.5"/></graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="0" y="4" width="117" height="12" uuid="ee2a595f-3192-4788-96f2-df6e86a8e6b5"/>
+				<text><![CDATA[SIRF / extrato RF0022103]]></text>
+			</staticText>
+			<textField pattern="dd/MM/yyyy HH:mm">
+				<reportElement x="149" y="4" width="104" height="12" uuid="e61d5181-3eb1-4e15-a971-8a6f36de883a"/>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="305" y="4" width="250" height="12" uuid="4779ebcc-89e8-4df5-b0d0-a978ddad4abd"/>
+				<textFieldExpression><![CDATA["USUÁRIO: " + ($P{P_USUARIO} == null ? "" : $P{P_USUARIO})]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="680" y="4" width="90" height="12" uuid="22cc0d6c-cab1-46db-8d65-7a931257dea8"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de "]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement x="770" y="4" width="30" height="12" uuid="22cc0d6c-cab1-46db-8d65-7a931257dea9"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+	<noData>
+		<band height="40">
+			<textField>
+				<reportElement x="0" y="10" width="800" height="20" uuid="1ffc934a-0b34-4194-a58d-769435805d09"/>
+				<textElement textAlignment="Center">
+					<font size="12" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Cadastro " + $P{P_CUNI_ID} + " não encontrado."]]></textFieldExpression>
+			</textField>
+		</band>
+	</noData>
+</jasperReport>

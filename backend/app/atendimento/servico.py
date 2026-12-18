@@ -6,7 +6,7 @@ from datetime import date
 from psycopg import Connection
 
 from ..servico import ErroNegocio, NaoEncontrado
-from . import extrato, regras, repositorio
+from . import extrato, jasper, regras, repositorio
 
 # Data de cálculo aceita (a tela RF00221 deixa escolher a data)
 _DATA_MINIMA = date(2000, 1, 1)
@@ -51,18 +51,28 @@ def debitos(conn: Connection, cuni_id: int, data_base: date | None) -> dict:
 
 
 def extrato_pdf(conn: Connection, cuni_id: int, data_base: date | None, parcelas: str | None,
-                emitido_por: str) -> tuple[bytes, str]:
-    """Extrato de débitos em PDF (substitui o Jasper RF0022103). Só as parcelas escolhidas, se houver."""
+                emitido_por: str) -> tuple[bytes, str, str]:
+    """Extrato de débitos em PDF. Só as parcelas escolhidas, se houver.
+
+    Usa o relatório Jasper RF0022103 (serviço servicos/relatorios) quando ele está configurado;
+    se não estiver ou falhar, gera o PDF aqui mesmo. Devolve (pdf, nome do arquivo, quem gerou).
+    """
     dados = debitos(conn, cuni_id, data_base)
     escolhidas = regras.ler_ids(parcelas)
     lancamentos = regras.selecionar(dados["lancamentos"], escolhidas)
     if escolhidas and not lancamentos:
         raise ErroNegocio("As parcelas escolhidas não estão mais em aberto. Atualize a tela.")
+    nome = f"extrato-{dados['cadastro']['inscricao']}-{dados['data_base']:%Y%m%d}.pdf"
+
+    ids = [p["id"] for l in lancamentos for p in l["parcelas"]] if escolhidas else None
+    conteudo = jasper.extrato(cuni_id, dados["data_base"], emitido_por, ids)
+    if conteudo:
+        return conteudo, nome, "jasper"
+
     conteudo = extrato.gerar(dados["cadastro"], dados["data_base"], lancamentos,
                              regras.resumo_geral(lancamentos, dados["data_base"]), emitido_por,
                              selecionadas=bool(escolhidas))
-    nome = f"extrato-{dados['cadastro']['inscricao']}-{dados['data_base']:%Y%m%d}.pdf"
-    return conteudo, nome
+    return conteudo, nome, "api"
 
 
 def lancamento(conn: Connection, lanc_id: int) -> dict:

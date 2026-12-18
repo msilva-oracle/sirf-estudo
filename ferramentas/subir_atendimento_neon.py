@@ -1,6 +1,7 @@
 """Sobe o módulo Atendimento ao contribuinte para o Neon.
 
 Ordem: (08_mobiliario.sql, só se o Neon ainda não tiver o cadastro) -> 16_atendimento.sql
+       -> 18_relatorio_extrato.sql (funções do relatório Jasper RF0022103)
        -> 17_atendimento_carga_ficticia.sql (30 contribuintes FICTÍCIOS, pode rodar de novo)
 
 Pré-requisitos no Neon: pessoas (01/03) e o financeiro (subir_financeiro_neon.py) já no ar.
@@ -22,6 +23,7 @@ BANCO = RAIZ / "banco"
 MOBILIARIO = BANCO / "08_mobiliario.sql"
 VIEW = BANCO / "16_atendimento.sql"
 CARGA = BANCO / "17_atendimento_carga_ficticia.sql"
+RELATORIO = BANCO / "18_relatorio_extrato.sql"
 
 
 def ler_url() -> str:
@@ -50,7 +52,7 @@ def existe(conn, tabela: str) -> bool:
 
 def main() -> None:
     so_carga = "--so-carga" in sys.argv
-    for a in (MOBILIARIO, VIEW, CARGA):
+    for a in (MOBILIARIO, VIEW, CARGA, RELATORIO):
         if not a.exists():
             sys.exit(f"Arquivo não encontrado: {a}")
 
@@ -82,6 +84,7 @@ def main() -> None:
         # 3. View, função de ressalvas e índice do atendimento; depois a carga fictícia
         if not so_carga:
             rodar(conn, VIEW)
+            rodar(conn, RELATORIO)
         rodar(conn, CARGA)
 
         print("\nConferência:")
@@ -100,6 +103,10 @@ def main() -> None:
             total = conn.execute(
                 "SELECT count(*), coalesce(sum(vlr_total), 0) FROM sirf_financeiro.debitos(%s, sirf_financeiro.agora())",
                 (exemplo[0],)).fetchone()
+            if existe(conn, "sirf.rf_contribuintes_locais"):
+                cab = conn.execute("SELECT total_deb, total_susp FROM sirf.fn_extrato_cabecalho(%s, current_date)",
+                                   (exemplo[0],)).fetchone()
+                print(f"Relatório RF0022103 para esse cadastro: {cab[0]} lançamentos, {cab[1]} suspensos")
             print(f"\nExemplo para testar na tela: inscrição {exemplo[1]} ({exemplo[2]}), "
                   f"cadastro {exemplo[0]}: {total[0]} parcelas, R$ {total[1]:.2f} (antes do filtro da tela)")
 

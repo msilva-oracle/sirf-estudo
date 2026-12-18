@@ -90,6 +90,16 @@ BEGIN
         (v_cuni, v_cuni, v_pess.id, lpad(nextval('sirf.inscricao_mobiliaria_seq')::text, 7, '0'), 1, 1, 'S',
          make_date(2010 + v_i % 10, 1 + v_i % 12, 1),
          CASE WHEN v_i IN (7, 14, 19) THEN make_date(2025, 6, 30) END, c_usuario);
+      -- Endereço do estabelecimento (tipo E = digitado), usado no extrato RF0022103
+      INSERT INTO sirf.rf_contribuintes_locais
+        (cotr_id, colo_tip_local, colo_dat_inicio, colo_des_endereco, colo_num_endereco,
+         colo_nom_bairro, colo_nom_cidade, colo_cod_uf, colo_num_cep_usuario)
+      VALUES
+        (v_cuni, 'E', make_date(2010 + v_i % 10, 1 + v_i % 12, 1),
+         (ARRAY['Rua das Flores', 'Avenida Brasil', 'Rua XV de Novembro', 'Rua Sete de Setembro', 'Avenida das Nações'])[1 + v_i % 5],
+         (100 + v_i * 17)::text,
+         (ARRAY['Centro', 'Vila Nova', 'Jardim Paraíso', 'Vila Prado'])[1 + v_i % 4],
+         'Cidade Modelo', 'SP', '13560' || lpad((v_i * 7)::text, 3, '0'));
     ELSE
       INSERT INTO sirf.rf_cadastro_unico (id, nest_id, cuni_nom_usuario_inclusao)
       VALUES (v_cuni, v_cuni, c_usuario);

@@ -51,10 +51,11 @@ def extrato(cuni_id: int, data: date | None = Query(None),
             parcelas: str | None = Query(None, max_length=4000, description="Ids das parcelas, separados por vírgula"),
             conn: Connection = Depends(conexao), usuario: dict = Depends(usuario_logado)):
     """Extrato de débitos em PDF (todas as parcelas em aberto ou só as escolhidas)."""
-    conteudo, nome = servico.extrato_pdf(conn, cuni_id, data, parcelas, usuario["usua_login"])
+    conteudo, nome, gerador = servico.extrato_pdf(conn, cuni_id, data, parcelas, usuario["usua_login"])
     return Response(conteudo, media_type="application/pdf",
                     headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(nome)}",
-                             "Cache-Control": "no-store"})
+                             "Cache-Control": "no-store",
+                             "X-Gerado-Por": gerador})  # jasper ou api (PDF próprio, quando o Jasper falha)
 
 
 @router.get("/lancamentos/{lanc_id}", response_model=Lancamento)
